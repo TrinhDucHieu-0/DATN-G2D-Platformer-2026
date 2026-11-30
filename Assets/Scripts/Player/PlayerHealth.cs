@@ -1,0 +1,76 @@
+
+using UnityEngine;
+
+public class PlayerHealth : MonoBehaviour
+{
+    [Header("Health")]
+    [SerializeField] private int maxHealth = 100;
+
+    private int currentHealth;
+    private bool isDead;
+
+    private PlayerKnightController playerController;
+
+    public int CurrentHealth => currentHealth;
+    public int MaxHealth => maxHealth;
+
+    private void Awake()
+    {
+        currentHealth = maxHealth;
+
+        playerController =
+            GetComponent<PlayerKnightController>();
+    }
+
+    public void TakeDamage(int damage)
+    {
+        if (isDead || damage <= 0)
+            return;
+
+        currentHealth -= damage;
+
+        currentHealth = Mathf.Max(currentHealth, 0);
+
+        Debug.Log("Player HP: " + currentHealth);
+
+        if (currentHealth <= 0)
+        {
+            Die();
+        }
+        else
+        {
+            if (playerController != null)
+            {
+                playerController.TakeHit();
+            }
+        }
+    }
+
+    private void Die()
+    {
+        if (isDead)
+            return;
+
+        isDead = true;
+
+        if (playerController != null)
+        {
+            playerController.Die();
+        }
+    }
+
+    public void Heal(int amount)
+    {
+        if (isDead || amount <= 0)
+            return;
+
+        currentHealth += amount;
+
+        currentHealth = Mathf.Min(
+            currentHealth,
+            maxHealth
+        );
+
+        Debug.Log("Player HP: " + currentHealth);
+    }
+}
