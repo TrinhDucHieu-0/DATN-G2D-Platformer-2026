@@ -162,7 +162,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 65c4bd6468432d84e846be955a1aa019, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ParallaxLayer
   cameraTransform: {fileID: 0}
   parallaxFactor: 0.1
@@ -423,7 +423,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &69545142
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -754,6 +754,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 6691206676120837080, guid: 759d19367af25ed409e53533f0ebf0bd, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6691206676120837080, guid: 759d19367af25ed409e53533f0ebf0bd, type: 3}
       propertyPath: m_Name
       value: Segment_05
       objectReference: {fileID: 0}
@@ -818,7 +822,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &286604305
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -883,7 +887,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &324402892
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1433,6 +1437,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 1265994129754302945, guid: 3b6460e80157beb4b91af92668d7ad3f, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1265994129754302945, guid: 3b6460e80157beb4b91af92668d7ad3f, type: 3}
       propertyPath: m_Name
       value: Segment_04
       objectReference: {fileID: 0}
@@ -1581,6 +1589,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8671378594456178661, guid: d9baff2ae94b4034a88e73ff0063d639, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8671378594456178661, guid: d9baff2ae94b4034a88e73ff0063d639, type: 3}
       propertyPath: m_Name
       value: Segment_End
       objectReference: {fileID: 0}
@@ -1726,6 +1738,7 @@ GameObject:
   - component: {fileID: 519420031}
   - component: {fileID: 519420029}
   - component: {fileID: 519420030}
+  - component: {fileID: 1033177547}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -1785,6 +1798,26 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!114 &1033177547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 519420028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b5cbc352b8c6ce4eab716cf64a0b481, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
+  target: {fileID: 0}
+  offset: {x: 0, y: 2, z: -10}
+  smoothSpeed: 5
+  useBounds: 1
+  minX: -8.71
+  maxX: 240
+  minY: -12.7
+  maxY: 22.12
 --- !u!20 &519420031
 Camera:
   m_ObjectHideFlags: 0
@@ -1897,6 +1930,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4061399308241036660, guid: 54a4dae563d58df45a20bc70abeb5fea, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8653377089158316719, guid: 54a4dae563d58df45a20bc70abeb5fea, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8653377089158316719, guid: 54a4dae563d58df45a20bc70abeb5fea, type: 3}
@@ -2221,7 +2258,9 @@ MonoBehaviour:
   m_Intensity: 1
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 00000000
+  m_ApplyToSortingLayers:
+  - 0
+  - 673209033
   m_LightCookieSprite: {fileID: 0}
   m_DeprecatedPointLightCookieSprite: {fileID: 0}
   m_LightOrder: 0
@@ -3491,6 +3530,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 5445942493333514001, guid: 2fa2caf9dd0900c48a142b925731c837, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5445942493333514001, guid: 2fa2caf9dd0900c48a142b925731c837, type: 3}
       propertyPath: m_Name
       value: Segment_01
       objectReference: {fileID: 0}
@@ -3788,6 +3831,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5816357965068839374, guid: ff425caa01c19274aa34611257c7d749, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5816357965068839374, guid: ff425caa01c19274aa34611257c7d749, type: 3}
       propertyPath: m_Name
       value: Segment_07
       objectReference: {fileID: 0}
@@ -3842,6 +3889,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5929829118787833332, guid: e38b556bf0f2eb24bbe4718cdb4c5615, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8615374234659130144, guid: e38b556bf0f2eb24bbe4718cdb4c5615, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8615374234659130144, guid: e38b556bf0f2eb24bbe4718cdb4c5615, type: 3}
@@ -4077,7 +4128,7 @@ MonoBehaviour:
   startPosition: {x: -18, y: -0.96, z: 0}
   player: {fileID: 2964626763048797877, guid: e0b2f3f891c5cf44ea2ed7e07a06d540, type: 3}
   playerRb: {fileID: 8920906194431263224, guid: e0b2f3f891c5cf44ea2ed7e07a06d540, type: 3}
-  cameraFollow: {fileID: 0}
+  cameraFollow: {fileID: 1033177547}
 --- !u!4 &1182224109
 Transform:
   m_ObjectHideFlags: 0
@@ -4132,6 +4183,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 4491827756056252787, guid: 69136fb77bb31e84d9a60d39415c66a1, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4491827756056252787, guid: 69136fb77bb31e84d9a60d39415c66a1, type: 3}
       propertyPath: m_Name
       value: Segment_06
@@ -5119,6 +5174,10 @@ PrefabInstance:
     - target: {fileID: 7113170442119530435, guid: 589bf37d2c811f7418eaa324fb3c90c6, type: 3}
       propertyPath: m_Enabled
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8499552825786018419, guid: 589bf37d2c811f7418eaa324fb3c90c6, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8499552825786018419, guid: 589bf37d2c811f7418eaa324fb3c90c6, type: 3}
       propertyPath: m_Name

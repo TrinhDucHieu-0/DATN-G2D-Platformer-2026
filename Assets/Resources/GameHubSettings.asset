@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7594a6afc3214fc1b2cdb349f3a5e867, type: 3}
+  m_Name: GameHubSettings
+  m_EditorClassIdentifier: Assembly-CSharp::GameHubSettings
+  mainMenuSceneName: MainMenu
+  gameplaySceneName: maptest
+  hudPanelSprite: {fileID: 0}
+  playerPortraitSprite: {fileID: 0}
+  healthIconSprite: {fileID: 0}
+  healthBarBackgroundSprite: {fileID: 0}
+  healthBarFillSprite: {fileID: 0}
+  manaIconSprite: {fileID: 0}
+  manaBarBackgroundSprite: {fileID: 0}
+  manaBarFillSprite: {fileID: 0}
+  pauseButtonSprite: {fileID: 0}
+  pauseMenuPanelSprite: {fileID: 0}
+  resumeButtonSprite: {fileID: 0}
+  returnToMenuButtonSprite: {fileID: 0}
+  mainMenuBackgroundSprite: {fileID: 0}
+  mainMenuPanelSprite: {fileID: 0}
+  mainMenuTitleSprite: {fileID: 0}
+  mainMenuPlayButtonSprite: {fileID: 0}
+  mainMenuQuitButtonSprite: {fileID: 0}
+  hudPanelColor: {r: 0.035, g: 0.055, b: 0.08, a: 0.88}
+  healthFillColor: {r: 0.25, g: 0.82, b: 0.42, a: 1}
+  manaFillColor: {r: 0.25, g: 0.62, b: 1, a: 1}
+  mainMenuBackgroundColor: {r: 0.035, g: 0.055, b: 0.08, a: 1}

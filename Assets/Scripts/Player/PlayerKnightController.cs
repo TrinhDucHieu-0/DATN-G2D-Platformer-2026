@@ -2,6 +2,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(PlayerMana))]
 public class PlayerKnightController : MonoBehaviour
 {
     [Header("Movement")]
@@ -21,6 +22,13 @@ public class PlayerKnightController : MonoBehaviour
 
     [Header("Roll")]
     [SerializeField] private float rollSpeed = 8f;
+
+    [Header("Magic Shot")]
+    [SerializeField] private PlayerMana playerMana;
+    [SerializeField] private float manaCostPerShot = 20f;
+    [SerializeField] private int projectileDamage = 20;
+    [SerializeField] private float projectileSpeed = 12f;
+    [SerializeField] private float projectileLifetime = 3f;
 
     [Header("Animator")]
     [SerializeField] private Animator animator;
@@ -43,6 +51,8 @@ public class PlayerKnightController : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        if (playerMana == null)
+            playerMana = GetComponent<PlayerMana>();
 
         // Nếu chưa kéo Animator vào Inspector,
         // tự tìm Animator ở object con.
@@ -88,6 +98,12 @@ public class PlayerKnightController : MonoBehaviour
         if (isDead)
             return;
 
+        if (GameHub.IsPaused)
+        {
+            moveInput = 0f;
+            return;
+        }
+
         CheckGround();
 
         // Input Manager cũ.
@@ -106,6 +122,11 @@ public class PlayerKnightController : MonoBehaviour
             TryAttack();
         }
 
+        if (Input.GetKeyDown(KeyCode.K))
+        {
+            TryShoot();
+        }
+
         if (Input.GetKeyDown(KeyCode.LeftShift))
         {
             TryRoll();
@@ -117,6 +138,9 @@ public class PlayerKnightController : MonoBehaviour
     private void FixedUpdate()
     {
         if (isDead)
+            return;
+
+        if (GameHub.IsPaused)
             return;
 
         if (isHit)
@@ -274,6 +298,28 @@ public class PlayerKnightController : MonoBehaviour
 
         animator.ResetTrigger("Attack2");
         animator.SetTrigger("Attack");
+    }
+
+    private void TryShoot()
+    {
+        if (isDead || isRolling || isHit || playerMana == null)
+            return;
+
+        if (!playerMana.TrySpendMana(manaCostPerShot))
+            return;
+
+        Vector3 spawnPosition = attackPoint != null
+            ? attackPoint.position
+            : transform.position + Vector3.right * (facingDirection * 0.6f);
+
+        PlayerProjectile.Launch(
+            spawnPosition,
+            new Vector2(facingDirection, 0f),
+            projectileSpeed,
+            projectileDamage,
+            projectileLifetime,
+            transform
+        );
     }
 
     // Animation Event tại frame kiếm chạm Enemy.

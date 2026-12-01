@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 4148878597884330629}
   - component: {fileID: 9068292651857088523}
   - component: {fileID: 4251123830346182496}
+  - component: {fileID: 8273451010023456789}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -184,6 +185,11 @@ MonoBehaviour:
     m_Bits: 0
   rollSpeed: 8
   animator: {fileID: 7620486574208431309}
+  playerMana: {fileID: 8273451010023456789}
+  manaCostPerShot: 20
+  projectileDamage: 20
+  projectileSpeed: 12
+  projectileLifetime: 3
 --- !u!114 &9068292651857088523
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -367,6 +373,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2964626763048797877}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8273451010023456789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1968606744859405823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4a9b08d1ff44d58bc854b6a2c6e7c31, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerMana
+  maxMana: 100
+  regenerationPerSecond: 8
 --- !u!1 &6824839241037663128
 GameObject:
   m_ObjectHideFlags: 0

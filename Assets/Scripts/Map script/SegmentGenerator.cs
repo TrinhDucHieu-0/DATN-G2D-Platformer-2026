@@ -32,6 +32,9 @@ public class SegmentGenerator : MonoBehaviour
 
     private void Update()
     {
+        if (GameHub.IsPaused)
+            return;
+
         // Nhấn R để tạo lại map
         if (Input.GetKeyDown(KeyCode.R))
         {
