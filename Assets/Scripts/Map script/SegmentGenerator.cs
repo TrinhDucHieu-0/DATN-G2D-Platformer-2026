@@ -20,6 +20,9 @@ public class SegmentGenerator : MonoBehaviour
     [Header("Camera")]
     [SerializeField] private CameraFollow cameraFollow;
 
+    [Header("Debug")]
+    [SerializeField] private bool allowRegenerateWithR = false;
+
     private readonly List<MapSegment> spawnedSegments =
         new List<MapSegment>();
 
@@ -32,8 +35,7 @@ public class SegmentGenerator : MonoBehaviour
 
     private void Update()
     {
-        // Nhấn R để tạo lại map
-        if (Input.GetKeyDown(KeyCode.R))
+        if (allowRegenerateWithR && Input.GetKeyDown(KeyCode.R))
         {
             GenerateMap();
         }
@@ -112,6 +114,11 @@ public class SegmentGenerator : MonoBehaviour
         // =========================
         // 6. CẬP NHẬT CAMERA
         // =========================
+
+        if (cameraFollow == null && Camera.main != null)
+        {
+            cameraFollow = Camera.main.GetComponent<CameraFollow>();
+        }
 
         if (cameraFollow != null && end.exitPoint != null)
         {
@@ -192,52 +199,66 @@ public class SegmentGenerator : MonoBehaviour
 
     private void SpawnPlayer(MapSegment start)
     {
+        Transform spawnTarget = start.playerSpawnPoint;
+        if (spawnTarget == null || !spawnTarget.gameObject.scene.IsValid())
+        {
+            Transform childSpawn = start.transform.Find("PlayerSpawn");
+            spawnTarget = childSpawn != null ? childSpawn : start.entryPoint;
+        }
+
+        if (spawnTarget == null)
+        {
+            Debug.LogError("Segment_Start: Chưa gán PlayerSpawnPoint!", start);
+            return;
+        }
+
+        Vector3 spawnPosition = spawnTarget.position;
+
+        // Nếu player chưa gán hoặc đang trỏ vào Prefab Asset, tìm trong Scene trước hoặc Instantiate mới
+        GameObject[] existingPlayers = GameObject.FindGameObjectsWithTag("Player");
+        if (existingPlayers != null && existingPlayers.Length > 0)
+        {
+            // Giữ lại đúng 1 Player trong scene, tránh sinh trùng 2 Player
+            GameObject primaryPlayer = existingPlayers[0];
+            for (int i = 1; i < existingPlayers.Length; i++)
+            {
+                if (existingPlayers[i] != null)
+                    Destroy(existingPlayers[i]);
+            }
+
+            player = primaryPlayer.transform;
+            playerRb = primaryPlayer.GetComponent<Rigidbody2D>();
+        }
+        else if (player != null && !player.gameObject.scene.IsValid())
+        {
+            GameObject spawned = Instantiate(player.gameObject, spawnPosition, Quaternion.identity);
+            spawned.name = "Player";
+            player = spawned.transform;
+            playerRb = spawned.GetComponent<Rigidbody2D>();
+        }
+
         if (player == null)
         {
-            Debug.LogError(
-                "SegmentGenerator: Chưa gán Player!"
-            );
-
+            Debug.LogError("SegmentGenerator: Chưa gán Player và không tìm thấy Player trong Scene!");
             return;
         }
 
-        if (start.playerSpawnPoint == null)
-        {
-            Debug.LogError(
-                "Segment_Start: Chưa gán PlayerSpawnPoint!"
-            );
-
-            return;
-        }
-
-        Vector3 spawnPosition =
-            start.playerSpawnPoint.position;
-
-        // Đặt vị trí Transform
         player.position = spawnPosition;
 
-        // Lấy Rigidbody2D nếu chưa gán
         if (playerRb == null)
-        {
             playerRb = player.GetComponent<Rigidbody2D>();
-        }
 
-        // Đồng bộ Rigidbody2D
         if (playerRb != null)
         {
             playerRb.position = spawnPosition;
-
             playerRb.linearVelocity = Vector2.zero;
-
             playerRb.angularVelocity = 0f;
         }
 
-        // Đồng bộ physics
-        Physics2D.SyncTransforms();
+        if (cameraFollow != null)
+            cameraFollow.SetTarget(player);
 
-        Debug.Log(
-            "Player spawned at: " + spawnPosition
-        );
+        Physics2D.SyncTransforms();
     }
 
     // =========================================

@@ -73,4 +73,21 @@ public class PlayerHealth : MonoBehaviour
 
         Debug.Log("Player HP: " + currentHealth);
     }
+
+    public void SetHealth(int health)
+    {
+        if (isDead)
+            return;
+
+        currentHealth = Mathf.Clamp(health, 1, maxHealth);
+    }
+
+    public void IncreaseMaxHealth(int bonus)
+    {
+        if (isDead || bonus <= 0)
+            return;
+
+        maxHealth += bonus;
+        currentHealth = Mathf.Min(currentHealth + bonus, maxHealth);
+    }
 }

@@ -542,7 +542,7 @@ GameObject:
   - component: {fileID: 913065716787632445}
   - component: {fileID: 4537706372363451857}
   - component: {fileID: 3541260203626679628}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Ground (6)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4378,7 +4378,7 @@ GameObject:
   - component: {fileID: 8326430155721013520}
   - component: {fileID: 4461398878796581325}
   - component: {fileID: 1372042224005153578}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Ground (7)
   m_TagString: Untagged
   m_Icon: {fileID: 0}

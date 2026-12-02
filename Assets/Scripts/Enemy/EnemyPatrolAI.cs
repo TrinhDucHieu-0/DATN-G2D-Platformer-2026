@@ -9,133 +9,114 @@ public class EnemyPatrolAI : MonoBehaviour
     [SerializeField] private float patrolSpeed = 2f;
 
     [Header("Player Detection")]
+    [SerializeField] private Transform player;
     [SerializeField] private float detectionRange = 5f;
     [SerializeField] private float chaseSpeed = 3f;
 
     [Header("Attack")]
     [SerializeField] private float attackRange = 1.2f;
     [SerializeField] private int attackDamage = 10;
-    [SerializeField] private float attackCooldown = 1f;
+    [SerializeField] private float attackCooldown = 1.5f;
+
+    [Header("Attack Point")]
+    [SerializeField] private Transform attackPoint;
+    [SerializeField] private float attackRadius = 0.5f;
+    [SerializeField] private LayerMask playerLayer;
 
     [Header("References")]
-    [SerializeField] private Transform player;
-    [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private Animator animator;
+    [SerializeField] private SpriteRenderer spriteRenderer;
+
+    [Header("Animator Parameters")]
+    [SerializeField] private string speedParameter = "Speed";
+    [SerializeField] private string attackTrigger = "Attack";
 
     private Rigidbody2D rb;
-
     private Vector2 startPosition;
-    private float patrolDirection = 1f;
 
-    private float lastAttackTime;
+    private float nextAttackTime;
+
+    private int patrolDirection = 1;
+
+    private bool isHit;
     private bool isDead;
+    private bool isAttacking;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
 
-        startPosition = transform.position;
+        if (animator == null)
+            animator = GetComponentInChildren<Animator>();
 
         if (spriteRenderer == null)
-        {
-            spriteRenderer =
-                GetComponentInChildren<SpriteRenderer>();
-        }
+            spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
-        if (animator == null)
-        {
-            animator =
-                GetComponentInChildren<Animator>();
-        }
+        startPosition = transform.position;
     }
 
     private void Start()
     {
-        FindPlayer();
+        if (player == null)
+        {
+            GameObject playerObject =
+                GameObject.FindGameObjectWithTag("Player");
+
+            if (playerObject != null)
+                player = playerObject.transform;
+        }
+
+        if (attackPoint == null)
+            Debug.LogWarning(name + ": Chưa gán AttackPoint!");
+    }
+
+    private void Update()
+    {
+        if (isDead || isHit || isAttacking)
+            return;
+
+        if (player == null)
+        {
+            Patrol();
+            return;
+        }
+
+        float distance = Vector2.Distance(
+            transform.position,
+            player.position
+        );
+
+        if (distance <= detectionRange)
+            ChasePlayer();
+        else
+            Patrol();
     }
 
     private void FixedUpdate()
     {
-        if (isDead)
-        {
-            rb.linearVelocity = new Vector2(
-                0f,
-                rb.linearVelocity.y
-            );
-
-            return;
-        }
-
-        if (player == null)
-        {
-            FindPlayer();
-        }
-
-        if (player == null)
-        {
-            Patrol();
-            return;
-        }
-
-        float distance =
-            Vector2.Distance(transform.position, player.position);
-
-        // Player ở trong tầm phát hiện
-        if (distance <= detectionRange)
-        {
-            ChaseAndAttack();
-        }
-        else
-        {
-            Patrol();
-        }
+        if (isDead || isHit || isAttacking)
+            StopHorizontalMovement();
     }
 
-    // =====================================
-    // TÌM PLAYER
-    // =====================================
-
-    private void FindPlayer()
-    {
-        GameObject playerObject =
-            GameObject.FindGameObjectWithTag("Player");
-
-        if (playerObject != null)
-        {
-            player = playerObject.transform;
-        }
-    }
-
-    // =====================================
-    // TUẦN TRA QUA LẠI
-    // =====================================
+    // ================= PATROL =================
 
     private void Patrol()
     {
-        float leftLimit =
-            startPosition.x - patrolDistance;
+        float leftLimit = startPosition.x - patrolDistance;
+        float rightLimit = startPosition.x + patrolDistance;
 
-        float rightLimit =
-            startPosition.x + patrolDistance;
-
-        // Đổi hướng khi đến giới hạn
         if (transform.position.x <= leftLimit)
-        {
-            patrolDirection = 1f;
-        }
-        else if (transform.position.x >= rightLimit)
-        {
-            patrolDirection = -1f;
-        }
+            patrolDirection = 1;
+
+        if (transform.position.x >= rightLimit)
+            patrolDirection = -1;
 
         Move(patrolDirection, patrolSpeed);
     }
 
-    // =====================================
-    // ĐUỔI THEO VÀ TẤN CÔNG PLAYER
-    // =====================================
+    // ================= CHASE =================
 
-    private void ChaseAndAttack()
+    private void ChasePlayer()
     {
         float horizontalDistance =
             player.position.x - transform.position.x;
@@ -143,33 +124,27 @@ public class EnemyPatrolAI : MonoBehaviour
         float verticalDistance =
             Mathf.Abs(player.position.y - transform.position.y);
 
-        float direction =
-            horizontalDistance >= 0f ? 1f : -1f;
-
-        // Quay mặt về phía Player
-        FaceDirection(direction);
-
-        // Nếu Player nằm trong tầm đánh
         if (Mathf.Abs(horizontalDistance) <= attackRange &&
             verticalDistance <= attackRange)
         {
             StopMoving();
-
-            AttackPlayer();
-
+            FaceDirection(horizontalDistance);
+            TryAttack();
             return;
         }
 
-        // Player còn xa thì đuổi theo
+        int direction = horizontalDistance >= 0f ? 1 : -1;
+
         Move(direction, chaseSpeed);
     }
 
-    // =====================================
-    // DI CHUYỂN ENEMY
-    // =====================================
+    // ================= MOVEMENT =================
 
-    private void Move(float direction, float speed)
+    private void Move(int direction, float speed)
     {
+        if (isDead || isHit || isAttacking)
+            return;
+
         rb.linearVelocity = new Vector2(
             direction * speed,
             rb.linearVelocity.y
@@ -179,120 +154,186 @@ public class EnemyPatrolAI : MonoBehaviour
 
         if (animator != null)
         {
-            animator.SetFloat("Speed", Mathf.Abs(direction * speed));
+            animator.SetFloat(
+                speedParameter,
+                Mathf.Abs(rb.linearVelocity.x)
+            );
         }
     }
 
     private void StopMoving()
     {
-        rb.linearVelocity = new Vector2(
-            0f,
-            rb.linearVelocity.y
-        );
+        StopHorizontalMovement();
 
         if (animator != null)
+            animator.SetFloat(speedParameter, 0f);
+    }
+
+    private void StopHorizontalMovement()
+    {
+        if (rb != null)
         {
-            animator.SetFloat("Speed", 0f);
+            rb.linearVelocity = new Vector2(
+                0f,
+                rb.linearVelocity.y
+            );
         }
     }
 
-    // =====================================
-    // QUAY MẶT ENEMY
-    // =====================================
+    // ================= FACE DIRECTION =================
 
     private void FaceDirection(float direction)
     {
-        if (spriteRenderer == null)
+        if (direction == 0f)
             return;
 
-        // Mặc định sprite hướng sang phải
-        spriteRenderer.flipX = direction < 0f;
+        if (spriteRenderer != null)
+            spriteRenderer.flipX = direction < 0f;
+
+        if (attackPoint != null)
+        {
+            Vector3 localPosition = attackPoint.localPosition;
+
+            localPosition.x =
+                Mathf.Abs(localPosition.x) * direction;
+
+            attackPoint.localPosition = localPosition;
+        }
     }
 
-    // =====================================
-    // TẤN CÔNG PLAYER
-    // =====================================
+    // ================= ATTACK =================
 
-    private void AttackPlayer()
+    private void TryAttack()
     {
-        if (Time.time < lastAttackTime + attackCooldown)
+        if (Time.time < nextAttackTime)
             return;
 
-        lastAttackTime = Time.time;
-
-        PlayerHealth playerHealth =
-            player.GetComponentInParent<PlayerHealth>();
-
-        if (playerHealth == null)
-        {
-            Debug.LogWarning(
-                "Enemy: Không tìm thấy PlayerHealth!"
-            );
-
+        if (attackPoint == null)
             return;
-        }
 
-        playerHealth.TakeDamage(attackDamage);
+        nextAttackTime = Time.time + attackCooldown;
+        isAttacking = true;
 
-        Debug.Log(
-            "Enemy tấn công Player gây "
-            + attackDamage + " sát thương!"
-        );
+        StopMoving();
 
         if (animator != null)
         {
-            animator.SetTrigger("Attack");
+            animator.ResetTrigger(attackTrigger);
+            animator.SetTrigger(attackTrigger);
+        }
+        else
+        {
+            AttackHit();
+            AttackAnimationEnd();
         }
     }
 
-    // =====================================
-    // GỌI KHI ENEMY CHẾT
-    // =====================================
+    // ANIMATION EVENT: frame Enemy đánh trúng Player
+    public void AttackHit()
+    {
+        if (isDead || isHit || attackPoint == null)
+            return;
+
+        Collider2D[] hitPlayers = Physics2D.OverlapCircleAll(
+            attackPoint.position,
+            attackRadius,
+            playerLayer
+        );
+
+        foreach (Collider2D hit in hitPlayers)
+        {
+            if (hit == null)
+                continue;
+
+            PlayerHealth playerHealth =
+                hit.GetComponentInParent<PlayerHealth>();
+
+            if (playerHealth != null)
+            {
+                playerHealth.TakeDamage(attackDamage);
+
+                Debug.Log(
+                    name + " gây " + attackDamage +
+                    " sát thương cho Player"
+                );
+            }
+        }
+    }
+
+    // ANIMATION EVENT: frame cuối animation Attack
+    public void AttackAnimationEnd()
+    {
+        if (isDead)
+            return;
+
+        isAttacking = false;
+    }
+
+    // ================= HIT =================
+
+    public void SetHitState(bool value)
+    {
+        if (isDead)
+            return;
+
+        isHit = value;
+
+        if (value)
+        {
+            isAttacking = false;
+            StopMoving();
+        }
+    }
+
+    // ================= DIE =================
 
     public void Die()
     {
-        isDead = true;
+        if (isDead)
+            return;
 
-        rb.linearVelocity = Vector2.zero;
+        isDead = true;
+        isHit = false;
+        isAttacking = false;
+
+        StopMoving();
+
+        if (rb != null)
+            rb.simulated = false;
 
         if (animator != null)
-        {
-            animator.SetTrigger("Die");
-        }
+            animator.SetFloat(speedParameter, 0f);
     }
 
-    // =====================================
-    // HIỂN THỊ PHẠM VI TRONG EDITOR
-    // =====================================
+    // ================= GIZMOS =================
 
     private void OnDrawGizmosSelected()
     {
-        // Tầm phát hiện Player
-        Gizmos.color = Color.yellow;
-
-        Gizmos.DrawWireSphere(
-            transform.position,
-            detectionRange
-        );
-
-        // Tầm tấn công
-        Gizmos.color = Color.red;
-
-        Gizmos.DrawWireSphere(
-            transform.position,
-            attackRange
-        );
-
-        // Phạm vi tuần tra
-        Gizmos.color = Color.green;
-
         Vector3 center = Application.isPlaying
             ? (Vector3)startPosition
             : transform.position;
+
+        Gizmos.color = Color.yellow;
 
         Gizmos.DrawLine(
             center + Vector3.left * patrolDistance,
             center + Vector3.right * patrolDistance
         );
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, detectionRange);
+
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireSphere(transform.position, attackRange);
+
+        if (attackPoint != null)
+        {
+            Gizmos.color = Color.magenta;
+
+            Gizmos.DrawWireSphere(
+                attackPoint.position,
+                attackRadius
+            );
+        }
     }
 }

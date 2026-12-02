@@ -52,21 +52,43 @@
     <Analyzer Include="D:\ADTN DATN_GA-03_FPOLY\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Scripts\Puzzle\PuzzleRewardSpawner.cs" />
     <Compile Include="Assets\Scripts\TrapDamage.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\PuzzleRewardItem.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyHealth.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\FishingPuzzleController.cs" />
     <Compile Include="Assets\Scripts\CoinManager.cs" />
     <Compile Include="Assets\Scripts\Map script\PortalExit.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerKnightController.cs" />
     <Compile Include="Assets\Scripts\Item\CoinItem.cs" />
     <Compile Include="Assets\Scripts\Item\HealItem.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\PuzzleHudDisplay.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\PianoKeyPlate.cs" />
+    <Compile Include="Assets\Scripts\Player\RangedSwordProjectile.cs" />
     <Compile Include="Assets\Scripts\Map script\MapSegment.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerAnimationEventRelay.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\PuzzleSessionManager.cs" />
     <Compile Include="Assets\Scripts\Map script\SegmentGenerator.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\PuzzleAudioSynth.cs" />
+    <Compile Include="Assets\Scripts\Player\PlayerChargedRangedSkill.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyPatrolAI.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\PuzzleReturnPortal.cs" />
+    <Compile Include="Assets\Scripts\Enemy\EnemyAnimationEvent.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\PuzzleUIFactory.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerHealth.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\PuzzlePortal.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\MusicRhythmPuzzleController.cs" />
     <Compile Include="Assets\Scripts\CameraFollow.cs" />
     <Compile Include="Assets\Scripts\SpawnMarker.cs" />
+    <Compile Include="Assets\Scripts\Puzzle\PianoPuzzleController.cs" />
+    <Compile Include="Assets\Scripts\Player\VfxSpritePlayer.cs" />
     <Compile Include="Assets\Scripts\ParallaxLayer.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\Tile\vfx\legacy\0.10.0\THIRD_PARTY_NOTICES.txt" />
+    <None Include="Assets\Tile\vfx\legacy\0.10.0\LICENSE.txt" />
+    <None Include="Assets\Tile\vfx\THIRD_PARTY_NOTICES.txt" />
+    <None Include="Assets\Tile\vfx\LICENSE.txt" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

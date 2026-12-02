@@ -36,9 +36,79 @@ public class PlayerKnightController : MonoBehaviour
     private bool isRolling;
     private bool isHit;
     private bool isDead;
+    private bool isControlLocked;
+    private bool isCharging;
+    private bool suppressNextMeleeHit;
 
     private bool comboRequested;
     private bool attackHitDone;
+
+    private PlayerChargedRangedSkill chargedSkill;
+
+    public int FacingDirection => facingDirection;
+    public bool IsGrounded => isGrounded;
+    public bool IsDead => isDead;
+    public bool IsControlLocked => isControlLocked;
+    public bool IsBusy => isAttacking || isRolling || isHit;
+    public int BaseAttackDamage => attackDamage;
+    public Transform AttackPoint => attackPoint;
+    public Animator PlayerAnimator => animator;
+
+    public void SetControlLocked(bool locked)
+    {
+        isControlLocked = locked;
+        if (locked)
+        {
+            moveInput = 0f;
+            if (rb != null)
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            if (animator != null && animator.runtimeAnimatorController != null)
+                animator.SetFloat("Speed", 0f);
+        }
+    }
+
+    public void SetChargingState(bool charging)
+    {
+        isCharging = charging;
+        if (charging)
+        {
+            moveInput = 0f;
+            if (rb != null)
+                rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            if (animator != null && animator.runtimeAnimatorController != null)
+                animator.SetFloat("Speed", 0f);
+        }
+    }
+
+    public void TriggerMeleeAttackFromSkill()
+    {
+        suppressNextMeleeHit = false;
+        TryAttack();
+    }
+
+    public void PlayRangedReleaseSwing()
+    {
+        if (isDead || animator == null)
+            return;
+
+        isAttacking = true;
+        comboRequested = false;
+        attackHitDone = true;
+        suppressNextMeleeHit = true;
+
+        if (rb != null)
+            rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+
+        animator.speed = 1f;
+        animator.ResetTrigger("Attack2");
+        animator.Play("Attack", 0, 0.25f);
+    }
+
+    public void AddBonusDamage(int bonus)
+    {
+        if (bonus > 0)
+            attackDamage += bonus;
+    }
 
     private void Awake()
     {
@@ -52,6 +122,7 @@ public class PlayerKnightController : MonoBehaviour
         }
 
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        chargedSkill = GetComponent<PlayerChargedRangedSkill>();
 
         if (animator == null)
         {
@@ -90,6 +161,13 @@ public class PlayerKnightController : MonoBehaviour
 
         CheckGround();
 
+        if (isControlLocked || isCharging)
+        {
+            moveInput = 0f;
+            UpdateAnimator();
+            return;
+        }
+
         // Input Manager cũ.
         moveInput = Input.GetAxisRaw("Horizontal");
 
@@ -98,12 +176,14 @@ public class PlayerKnightController : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Space))
         {
             TryJump();
-
         }
 
         if (Input.GetKeyDown(KeyCode.J))
         {
-            TryAttack();
+            if (chargedSkill == null || !chargedSkill.HandlesAttackKey)
+            {
+                TryAttack();
+            }
         }
 
         if (Input.GetKeyDown(KeyCode.LeftShift))
@@ -137,7 +217,7 @@ public class PlayerKnightController : MonoBehaviour
             return;
         }
 
-        if (isAttacking)
+        if (isAttacking || isCharging)
         {
             rb.linearVelocity = new Vector2(
                 0f,
@@ -163,8 +243,6 @@ public class PlayerKnightController : MonoBehaviour
             groundCheckRadius,
             groundLayer
         );
-
-        Debug.Log("Grounded: " + isGrounded);
     }
 
     private void UpdateFacingDirection()
@@ -195,7 +273,7 @@ public class PlayerKnightController : MonoBehaviour
         if (!isGrounded)
             return;
 
-        if (isAttacking || isRolling || isHit)
+        if (isAttacking || isRolling || isHit || isCharging)
             return;
 
         rb.linearVelocity = new Vector2(
@@ -231,13 +309,6 @@ public class PlayerKnightController : MonoBehaviour
             "YVelocity",
             rb.linearVelocity.y
         );
-
-        animator.SetBool("IsGrounded", isGrounded);
-
-        animator.SetFloat(
-            "YVelocity",
-            rb.linearVelocity.y
-        );
     }
 
     // =================================
@@ -246,7 +317,7 @@ public class PlayerKnightController : MonoBehaviour
 
     private void TryAttack()
     {
-        if (isDead || isRolling || isHit)
+        if (isDead || isRolling || isHit || isCharging)
             return;
 
         // Nhấn J lần nữa khi đang Attack
@@ -282,6 +353,13 @@ public class PlayerKnightController : MonoBehaviour
         if (isDead || attackHitDone)
             return;
 
+        if (suppressNextMeleeHit)
+        {
+            suppressNextMeleeHit = false;
+            attackHitDone = true;
+            return;
+        }
+
         attackHitDone = true;
 
         if (attackPoint == null)
@@ -290,11 +368,9 @@ public class PlayerKnightController : MonoBehaviour
             return;
         }
 
-        Collider2D[] enemies = Physics2D.OverlapCircleAll(
-            attackPoint.position,
-            attackRadius,
-            enemyLayer
-        );
+        Collider2D[] enemies = enemyLayer.value != 0
+            ? Physics2D.OverlapCircleAll(attackPoint.position, attackRadius, enemyLayer)
+            : Physics2D.OverlapCircleAll(attackPoint.position, attackRadius);
 
         foreach (Collider2D enemy in enemies)
         {
@@ -349,7 +425,7 @@ public class PlayerKnightController : MonoBehaviour
 
     private void TryRoll()
     {
-        if (isDead || isAttacking || isRolling || isHit)
+        if (isDead || isAttacking || isRolling || isHit || isCharging)
             return;
 
         if (!isGrounded)
