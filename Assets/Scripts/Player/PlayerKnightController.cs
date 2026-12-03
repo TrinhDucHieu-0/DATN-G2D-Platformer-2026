@@ -22,16 +22,23 @@ public class PlayerKnightController : MonoBehaviour
     [Header("Roll")]
     [SerializeField] private float rollSpeed = 8f;
 
+    [Header("Crouch")]
+    [SerializeField] private float crouchMoveSpeed = 2.6f;
+    [SerializeField, Range(0.4f, 0.85f)] private float crouchHeightRatio = 0.56f;
+    [SerializeField] private float ceilingCheckPadding = 0.04f;
+
     [Header("Animator")]
     [SerializeField] private Animator animator;
 
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
+    private CapsuleCollider2D bodyCollider;
 
     private float moveInput;
     private int facingDirection = 1;
 
     private bool isGrounded;
+    private bool isCrouching;
     private bool isAttacking;
     private bool isRolling;
     private bool isHit;
@@ -39,6 +46,12 @@ public class PlayerKnightController : MonoBehaviour
     private bool isControlLocked;
     private bool isCharging;
     private bool suppressNextMeleeHit;
+    private bool hasCrouchAnimParam;
+
+    private Vector2 standingColliderSize;
+    private Vector2 standingColliderOffset;
+    private Vector2 crouchColliderSize;
+    private Vector2 crouchColliderOffset;
 
     private bool comboRequested;
     private bool attackHitDone;
@@ -47,6 +60,7 @@ public class PlayerKnightController : MonoBehaviour
 
     public int FacingDirection => facingDirection;
     public bool IsGrounded => isGrounded;
+    public bool IsCrouching => isCrouching;
     public bool IsDead => isDead;
     public bool IsControlLocked => isControlLocked;
     public bool IsBusy => isAttacking || isRolling || isHit;
@@ -122,7 +136,31 @@ public class PlayerKnightController : MonoBehaviour
         }
 
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        bodyCollider = GetComponent<CapsuleCollider2D>();
         chargedSkill = GetComponent<PlayerChargedRangedSkill>();
+
+        if (bodyCollider != null)
+        {
+            standingColliderSize = bodyCollider.size;
+            standingColliderOffset = bodyCollider.offset;
+
+            float targetHeight = Mathf.Max(standingColliderSize.x, standingColliderSize.y * crouchHeightRatio);
+            float bottomY = standingColliderOffset.y - standingColliderSize.y * 0.5f;
+            crouchColliderSize = new Vector2(standingColliderSize.x, targetHeight);
+            crouchColliderOffset = new Vector2(standingColliderOffset.x, bottomY + targetHeight * 0.5f);
+        }
+
+        if (animator != null && animator.runtimeAnimatorController != null)
+        {
+            foreach (AnimatorControllerParameter param in animator.parameters)
+            {
+                if (param.name == "IsCrouching" && param.type == AnimatorControllerParameterType.Bool)
+                {
+                    hasCrouchAnimParam = true;
+                    break;
+                }
+            }
+        }
 
         if (animator == null)
         {
@@ -164,6 +202,8 @@ public class PlayerKnightController : MonoBehaviour
         if (isControlLocked || isCharging)
         {
             moveInput = 0f;
+            if (!HasOverheadObstacle())
+                SetCrouchState(false);
             UpdateAnimator();
             return;
         }
@@ -171,6 +211,7 @@ public class PlayerKnightController : MonoBehaviour
         // Input Manager cũ.
         moveInput = Input.GetAxisRaw("Horizontal");
 
+        UpdateCrouch();
         UpdateFacingDirection();
 
         if (Input.GetKeyDown(KeyCode.Space))
@@ -192,6 +233,75 @@ public class PlayerKnightController : MonoBehaviour
         }
 
         UpdateAnimator();
+    }
+
+    private void UpdateCrouch()
+    {
+        bool wantsCrouch = Input.GetKey(KeyCode.S) ||
+                           Input.GetKey(KeyCode.DownArrow) ||
+                           Input.GetKey(KeyCode.LeftControl);
+
+        if (!isGrounded || isRolling || isAttacking || isHit)
+        {
+            if (!isCrouching || !HasOverheadObstacle())
+                SetCrouchState(false);
+            return;
+        }
+
+        if (wantsCrouch)
+        {
+            SetCrouchState(true);
+        }
+        else if (isCrouching && !HasOverheadObstacle())
+        {
+            SetCrouchState(false);
+        }
+    }
+
+    private void SetCrouchState(bool crouch)
+    {
+        if (isCrouching == crouch)
+            return;
+
+        isCrouching = crouch;
+
+        if (bodyCollider != null && standingColliderSize != Vector2.zero)
+        {
+            bodyCollider.size = crouch ? crouchColliderSize : standingColliderSize;
+            bodyCollider.offset = crouch ? crouchColliderOffset : standingColliderOffset;
+        }
+    }
+
+    private bool HasOverheadObstacle()
+    {
+        if (bodyCollider == null || standingColliderSize == Vector2.zero)
+            return false;
+
+        float crouchTop = crouchColliderOffset.y + crouchColliderSize.y * 0.5f;
+        float standTop = standingColliderOffset.y + standingColliderSize.y * 0.5f;
+        float extraHeight = standTop - crouchTop;
+        if (extraHeight <= 0.02f)
+            return false;
+
+        Vector2 checkCenter = (Vector2)transform.position +
+                              new Vector2(standingColliderOffset.x, crouchTop + extraHeight * 0.5f);
+        Vector2 checkSize = new Vector2(
+            standingColliderSize.x * 0.85f,
+            Mathf.Max(0.08f, extraHeight - ceilingCheckPadding)
+        );
+
+        LayerMask mask = groundLayer.value != 0
+            ? groundLayer
+            : LayerMask.GetMask("Grounded", "Default");
+
+        Collider2D[] hits = Physics2D.OverlapBoxAll(checkCenter, checkSize, 0f, mask);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i] != null && !hits[i].isTrigger && hits[i].gameObject != gameObject)
+                return true;
+        }
+
+        return false;
     }
 
     private void FixedUpdate()
@@ -226,8 +336,9 @@ public class PlayerKnightController : MonoBehaviour
             return;
         }
 
+        float activeMoveSpeed = isCrouching ? crouchMoveSpeed : moveSpeed;
         rb.linearVelocity = new Vector2(
-            moveInput * moveSpeed,
+            moveInput * activeMoveSpeed,
             rb.linearVelocity.y
         );
     }
@@ -276,6 +387,11 @@ public class PlayerKnightController : MonoBehaviour
         if (isAttacking || isRolling || isHit || isCharging)
             return;
 
+        if (isCrouching && HasOverheadObstacle())
+            return;
+
+        SetCrouchState(false);
+
         rb.linearVelocity = new Vector2(
             rb.linearVelocity.x,
             jumpForce
@@ -309,6 +425,14 @@ public class PlayerKnightController : MonoBehaviour
             "YVelocity",
             rb.linearVelocity.y
         );
+
+        if (hasCrouchAnimParam)
+        {
+            animator.SetBool(
+                "IsCrouching",
+                isCrouching
+            );
+        }
     }
 
     // =================================
@@ -319,6 +443,11 @@ public class PlayerKnightController : MonoBehaviour
     {
         if (isDead || isRolling || isHit || isCharging)
             return;
+
+        if (isCrouching && HasOverheadObstacle())
+            return;
+
+        SetCrouchState(false);
 
         // Nhấn J lần nữa khi đang Attack
         // để yêu cầu combo Attack2.
@@ -431,6 +560,11 @@ public class PlayerKnightController : MonoBehaviour
         if (!isGrounded)
             return;
 
+        if (isCrouching && HasOverheadObstacle())
+            return;
+
+        SetCrouchState(false);
+
         if (animator == null)
             return;
 
@@ -498,6 +632,7 @@ public class PlayerKnightController : MonoBehaviour
         isAttacking = false;
         isRolling = false;
         isHit = false;
+        SetCrouchState(false);
 
         rb.linearVelocity = Vector2.zero;
         rb.simulated = false;
@@ -532,6 +667,25 @@ public class PlayerKnightController : MonoBehaviour
                 attackPoint.position,
                 attackRadius
             );
+        }
+
+        if (standingColliderSize != Vector2.zero)
+        {
+            float crouchTop = crouchColliderOffset.y + crouchColliderSize.y * 0.5f;
+            float standTop = standingColliderOffset.y + standingColliderSize.y * 0.5f;
+            float extraHeight = standTop - crouchTop;
+            if (extraHeight > 0.02f)
+            {
+                Gizmos.color = Color.cyan;
+                Vector3 checkCenter = transform.position +
+                                      new Vector3(standingColliderOffset.x, crouchTop + extraHeight * 0.5f, 0f);
+                Vector3 checkSize = new Vector3(
+                    standingColliderSize.x * 0.85f,
+                    Mathf.Max(0.08f, extraHeight - ceilingCheckPadding),
+                    0f
+                );
+                Gizmos.DrawWireCube(checkCenter, checkSize);
+            }
         }
     }
 }

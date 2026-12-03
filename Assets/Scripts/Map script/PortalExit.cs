@@ -10,6 +10,12 @@ public class PortalExit : MonoBehaviour
 
     private bool isActivated;
 
+    public void SetNextScene(string sceneName)
+    {
+        if (!string.IsNullOrEmpty(sceneName))
+            nextSceneName = sceneName;
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         // Chỉ cho Player kích hoạt cổng

@@ -18,16 +18,37 @@ public class EnemyHealth : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private EnemyPatrolAI enemyAI;
+    [SerializeField] private bool destroyOnDie = true;
+    [SerializeField] private bool allowHitStun = true;
+
+    private float damageMultiplier = 1f;
+    private IEnemyAIController aiController;
+
+    public event System.Action<int, int> OnHealthChanged;
+    public event System.Action<int> OnDamaged;
+    public event System.Action OnDied;
+
+    public int CurrentHealth => currentHealth;
+    public int MaxHealth => maxHealth;
+    public bool IsDead => isDead;
+
+    public void SetAllowHitStun(bool value) => allowHitStun = value;
+    public void SetDestroyOnDie(bool value) => destroyOnDie = value;
+    public void SetDamageMultiplier(float multiplier) => damageMultiplier = Mathf.Clamp(multiplier, 0f, 5f);
+
+    private IEnemyAIController ResolveAIController()
+    {
+        if (aiController == null)
+            aiController = enemyAI != null ? enemyAI : GetComponent<IEnemyAIController>();
+
+        return aiController;
+    }
 
     private int currentHealth;
     private bool isDead;
     private bool isHit;
 
     private Coroutine hitCoroutine;
-
-    public int CurrentHealth => currentHealth;
-    public int MaxHealth => maxHealth;
-    public bool IsDead => isDead;
 
     private void Awake()
     {
@@ -38,6 +59,29 @@ public class EnemyHealth : MonoBehaviour
 
         if (enemyAI == null)
             enemyAI = GetComponent<EnemyPatrolAI>();
+
+        ResolveAIController();
+    }
+
+    public void Configure(int newMaxHealth, float newHitDuration, float newDieDuration, bool newDestroyOnDie = true, bool newAllowHitStun = true)
+    {
+        maxHealth = Mathf.Max(1, newMaxHealth);
+        currentHealth = maxHealth;
+        hitDuration = Mathf.Max(0.05f, newHitDuration);
+        dieDuration = Mathf.Max(0.1f, newDieDuration);
+        destroyOnDie = newDestroyOnDie;
+        allowHitStun = newAllowHitStun;
+        OnHealthChanged?.Invoke(currentHealth, maxHealth);
+    }
+
+    public void ResetEnemy()
+    {
+        StopAllCoroutines();
+        isDead = false;
+        isHit = false;
+        hitCoroutine = null;
+        currentHealth = maxHealth;
+        OnHealthChanged?.Invoke(currentHealth, maxHealth);
     }
 
     public void TakeDamage(int damage)
@@ -45,7 +89,8 @@ public class EnemyHealth : MonoBehaviour
         if (isDead || damage <= 0)
             return;
 
-        currentHealth -= damage;
+        int finalDamage = Mathf.Max(1, Mathf.RoundToInt(damage * damageMultiplier));
+        currentHealth -= finalDamage;
         currentHealth = Mathf.Max(currentHealth, 0);
 
         Debug.Log(
@@ -53,13 +98,17 @@ public class EnemyHealth : MonoBehaviour
             "/" + maxHealth
         );
 
+        OnDamaged?.Invoke(finalDamage);
+        OnHealthChanged?.Invoke(currentHealth, maxHealth);
+
         if (currentHealth <= 0)
         {
             Die();
             return;
         }
 
-        PlayHit();
+        if (allowHitStun)
+            PlayHit();
     }
 
     // ================= HIT =================
@@ -71,8 +120,9 @@ public class EnemyHealth : MonoBehaviour
 
         isHit = true;
 
-        if (enemyAI != null)
-            enemyAI.SetHitState(true);
+        IEnemyAIController controller = ResolveAIController();
+        if (controller != null)
+            controller.SetHitState(true);
 
         if (animator != null)
         {
@@ -113,8 +163,9 @@ public class EnemyHealth : MonoBehaviour
         isHit = false;
         hitCoroutine = null;
 
-        if (!isDead && enemyAI != null)
-            enemyAI.SetHitState(false);
+        IEnemyAIController controller = ResolveAIController();
+        if (!isDead && controller != null)
+            controller.SetHitState(false);
     }
 
     // ================= DIE =================
@@ -133,8 +184,9 @@ public class EnemyHealth : MonoBehaviour
             hitCoroutine = null;
         }
 
-        if (enemyAI != null)
-            enemyAI.Die();
+        IEnemyAIController controller = ResolveAIController();
+        if (controller != null)
+            controller.Die();
 
         if (animator != null)
         {
@@ -142,6 +194,7 @@ public class EnemyHealth : MonoBehaviour
             animator.SetTrigger(dieTrigger);
         }
 
+        OnDied?.Invoke();
         StartCoroutine(DieRoutine());
     }
 
@@ -149,6 +202,7 @@ public class EnemyHealth : MonoBehaviour
     {
         yield return new WaitForSeconds(dieDuration);
 
-        Destroy(gameObject);
+        if (destroyOnDie)
+            Destroy(gameObject);
     }
 }

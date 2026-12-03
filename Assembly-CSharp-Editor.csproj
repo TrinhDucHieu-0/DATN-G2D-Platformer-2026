@@ -55,6 +55,7 @@
     <Compile Include="Assets\Editor\Map1FixEditor.cs" />
     <Compile Include="Assets\Editor\PlayerVfxSetupEditor.cs" />
     <Compile Include="Assets\Editor\PuzzleBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\MonsterAndArenaSetupEditor.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

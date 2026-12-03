@@ -2,7 +2,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class EnemyPatrolAI : MonoBehaviour
+public class EnemyPatrolAI : MonoBehaviour, IEnemyAIController
 {
     [Header("Patrol")]
     [SerializeField] private float patrolDistance = 3f;

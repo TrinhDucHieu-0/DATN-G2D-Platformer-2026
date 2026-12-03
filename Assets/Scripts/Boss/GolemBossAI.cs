@@ -1,0 +1,732 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Mini-boss Golem AI utilizing all animations from Character_sheet.png:
+/// Idle, Move (Glow), MeleeSmash, RangedShoot (GolemArmProjectile), ShieldBlock, LaserCast (GolemLaserBeam), Hurt, and Die.
+/// Also renders a runtime Boss HP Bar HUD and notifies GolemArenaManager on defeat.
+/// </summary>
+[RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(EnemyHealth))]
+public class GolemBossAI : MonoBehaviour, IEnemyAIController
+{
+    public enum BossState
+    {
+        Idle,
+        Move,
+        MeleeSmash,
+        RangedShoot,
+        LaserCast,
+        ShieldBlock,
+        Hurt,
+        Die
+    }
+
+    [Header("Sprite Orientation")]
+    [Tooltip("Golem Character_sheet faces right by default.")]
+    [SerializeField] private bool spriteFacesRight = true;
+
+    [Header("Detection & Movement")]
+    [SerializeField] private Transform player;
+    [SerializeField] private float aggroRange = 16f;
+    [SerializeField] private float moveSpeed = 2.6f;
+    [SerializeField] private float enrageSpeedMultiplier = 1.3f;
+    [SerializeField] private float meleeRange = 2.9f;
+    [SerializeField] private float rangedPreferredDistance = 6.5f;
+
+    [Header("Melee Smash")]
+    [SerializeField] private Transform meleeAttackPoint;
+    [SerializeField] private float meleeRadius = 1.55f;
+    [SerializeField] private int meleeDamage = 20;
+    [SerializeField] private float meleeDuration = 0.9f;
+    [SerializeField] private float meleeHitMoment = 0.52f;
+    [SerializeField] private LayerMask playerLayer;
+
+    [Header("Ranged Arm Projectile")]
+    [SerializeField] private GameObject projectilePrefab;
+    [SerializeField] private Transform projectileFirePoint;
+    [SerializeField] private int projectileDamage = 15;
+    [SerializeField] private float projectileSpeed = 9.5f;
+    [SerializeField] private float rangedDuration = 0.95f;
+    [SerializeField] private float rangedFireMoment = 0.55f;
+
+    [Header("Laser Beam")]
+    [SerializeField] private GameObject laserPrefab;
+    [SerializeField] private Transform laserFirePoint;
+    [SerializeField] private int laserDamage = 22;
+    [SerializeField] private float laserLength = 15f;
+    [SerializeField] private float laserCastDuration = 1.65f;
+    [SerializeField] private float laserSpawnMoment = 0.35f;
+
+    [Header("Shield / Block")]
+    [SerializeField] private float shieldDuration = 1.5f;
+    [SerializeField] private float shieldCooldown = 7.5f;
+
+    [Header("Cooldowns & Behavior")]
+    [SerializeField] private float decisionCooldown = 0.95f;
+    [SerializeField] private float enrageThreshold = 0.5f;
+
+    [Header("References")]
+    [SerializeField] private Animator animator;
+    [SerializeField] private SpriteRenderer spriteRenderer;
+
+    [Header("Boss HUD")]
+    [SerializeField] private bool showBossHealthBar = true;
+    [SerializeField] private string bossDisplayName = "STONE GOLEM";
+
+    private Rigidbody2D rb;
+    private EnemyHealth enemyHealth;
+
+    private BossState currentState = BossState.Idle;
+    private int facingDirection = 1;
+    private float stateTimer;
+    private float nextDecisionTime;
+    private float nextShieldTime;
+    private bool actionTriggeredInState;
+    private bool isEnraged;
+    private int rangedPatternCounter;
+
+    // Runtime Boss HUD
+    private Canvas bossHudCanvas;
+    private Image hpFillImage;
+    private Text hpLabelText;
+    private Text shieldBadgeText;
+
+    public event System.Action OnBossDefeated;
+    public BossState CurrentState => currentState;
+    public bool IsDead => currentState == BossState.Die;
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        enemyHealth = GetComponent<EnemyHealth>();
+
+        if (animator == null)
+            animator = GetComponentInChildren<Animator>();
+
+        if (spriteRenderer == null)
+            spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+
+        if (playerLayer.value == 0)
+            playerLayer = LayerMask.GetMask("Player");
+
+        rb.freezeRotation = true;
+
+        if (enemyHealth != null)
+        {
+            enemyHealth.SetDestroyOnDie(false);
+            enemyHealth.OnHealthChanged += HandleHealthChanged;
+            enemyHealth.OnDied += HandleEnemyDied;
+        }
+    }
+
+    private void Start()
+    {
+        ResolvePlayer();
+        if (showBossHealthBar)
+            BuildBossHud();
+        UpdateBossHud();
+        EnterState(BossState.Idle);
+    }
+
+    private void OnDestroy()
+    {
+        if (enemyHealth != null)
+        {
+            enemyHealth.OnHealthChanged -= HandleHealthChanged;
+            enemyHealth.OnDied -= HandleEnemyDied;
+        }
+
+        if (bossHudCanvas != null)
+            Destroy(bossHudCanvas.gameObject);
+    }
+
+    private void Update()
+    {
+        if (currentState == BossState.Die)
+            return;
+
+        ResolvePlayer();
+
+        if (currentState == BossState.Hurt)
+            return;
+
+        stateTimer += Time.deltaTime;
+
+        switch (currentState)
+        {
+            case BossState.Idle:
+                UpdateIdle();
+                break;
+            case BossState.Move:
+                UpdateMove();
+                break;
+            case BossState.MeleeSmash:
+                UpdateMeleeSmash();
+                break;
+            case BossState.RangedShoot:
+                UpdateRangedShoot();
+                break;
+            case BossState.LaserCast:
+                UpdateLaserCast();
+                break;
+            case BossState.ShieldBlock:
+                UpdateShieldBlock();
+                break;
+        }
+    }
+
+    private void ResolvePlayer()
+    {
+        if (player != null)
+            return;
+
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        if (playerObj != null)
+        {
+            player = playerObj.transform;
+            return;
+        }
+
+        PlayerKnightController controller = FindFirstObjectByType<PlayerKnightController>();
+        if (controller != null)
+            player = controller.transform;
+    }
+
+    private void EnterState(BossState newState)
+    {
+        currentState = newState;
+        stateTimer = 0f;
+        actionTriggeredInState = false;
+
+        SetAnimatorBool("IsMoving", newState == BossState.Move);
+        SetAnimatorBool("IsShielding", newState == BossState.ShieldBlock);
+
+        if (enemyHealth != null)
+        {
+            bool heavyHyperArmor = newState == BossState.ShieldBlock ||
+                                   newState == BossState.LaserCast ||
+                                   newState == BossState.MeleeSmash;
+            enemyHealth.SetAllowHitStun(!heavyHyperArmor);
+            enemyHealth.SetDamageMultiplier(newState == BossState.ShieldBlock ? 0.3f : 1f);
+        }
+
+        switch (newState)
+        {
+            case BossState.Idle:
+                StopHorizontalMove();
+                break;
+
+            case BossState.Move:
+                FacePlayer();
+                break;
+
+            case BossState.MeleeSmash:
+                StopHorizontalMove();
+                FacePlayer();
+                TriggerAnimator("MeleeAttack");
+                break;
+
+            case BossState.RangedShoot:
+                StopHorizontalMove();
+                FacePlayer();
+                TriggerAnimator("RangedAttack");
+                break;
+
+            case BossState.LaserCast:
+                StopHorizontalMove();
+                FacePlayer();
+                TriggerAnimator("LaserTrigger");
+                break;
+
+            case BossState.ShieldBlock:
+                StopHorizontalMove();
+                FacePlayer();
+                TriggerAnimator("ShieldTrigger");
+                nextShieldTime = Time.time + shieldCooldown;
+                if (shieldBadgeText != null)
+                    shieldBadgeText.gameObject.SetActive(true);
+                break;
+
+            case BossState.Hurt:
+                StopHorizontalMove();
+                if (shieldBadgeText != null)
+                    shieldBadgeText.gameObject.SetActive(false);
+                break;
+
+            case BossState.Die:
+                StopHorizontalMove();
+                rb.simulated = false;
+                Collider2D col = GetComponent<Collider2D>();
+                if (col != null)
+                    col.enabled = false;
+                if (shieldBadgeText != null)
+                    shieldBadgeText.gameObject.SetActive(false);
+                break;
+        }
+    }
+
+    private void UpdateIdle()
+    {
+        StopHorizontalMove();
+        if (player == null)
+            return;
+
+        float dist = Vector2.Distance(transform.position, player.position);
+        if (dist > aggroRange)
+            return;
+
+        FacePlayer();
+
+        if (Time.time >= nextDecisionTime)
+        {
+            ChooseNextAction(dist);
+        }
+    }
+
+    private void UpdateMove()
+    {
+        if (player == null)
+        {
+            EnterState(BossState.Idle);
+            return;
+        }
+
+        float dx = player.position.x - transform.position.x;
+        float absDx = Mathf.Abs(dx);
+        FaceDirection(dx);
+
+        float speed = moveSpeed * (isEnraged ? enrageSpeedMultiplier : 1f);
+        if (absDx > meleeRange * 0.8f)
+            rb.linearVelocity = new Vector2(Mathf.Sign(dx) * speed, rb.linearVelocity.y);
+        else
+            StopHorizontalMove();
+
+        if (absDx <= meleeRange)
+        {
+            EnterState(BossState.MeleeSmash);
+            return;
+        }
+
+        if (stateTimer >= 1.3f && Time.time >= nextDecisionTime)
+        {
+            ChooseNextAction(absDx);
+        }
+    }
+
+    private void ChooseNextAction(float distanceToPlayer)
+    {
+        if (distanceToPlayer <= meleeRange)
+        {
+            if (isEnraged && Time.time >= nextShieldTime && Random.value < 0.3f)
+                EnterState(BossState.ShieldBlock);
+            else
+                EnterState(BossState.MeleeSmash);
+            return;
+        }
+
+        // Occasionally activate rock Shield when mid-fight
+        if (Time.time >= nextShieldTime && rangedPatternCounter > 0 && rangedPatternCounter % 3 == 0)
+        {
+            EnterState(BossState.ShieldBlock);
+            return;
+        }
+
+        rangedPatternCounter++;
+
+        // Alternate between Ranged Arm Shoot, Chest-High Laser Beam (dodgeable via Crouch/Jump), and Closing In
+        int mod = rangedPatternCounter % 3;
+        if (mod == 1)
+        {
+            EnterState(BossState.RangedShoot);
+        }
+        else if (mod == 2)
+        {
+            EnterState(BossState.LaserCast);
+        }
+        else if (distanceToPlayer > rangedPreferredDistance)
+        {
+            EnterState(BossState.Move);
+        }
+        else
+        {
+            EnterState(BossState.RangedShoot);
+        }
+    }
+
+    private void UpdateMeleeSmash()
+    {
+        StopHorizontalMove();
+
+        if (!actionTriggeredInState && stateTimer >= meleeHitMoment)
+        {
+            PerformMeleeHit();
+        }
+
+        if (stateTimer >= meleeDuration)
+        {
+            FinishAction();
+        }
+    }
+
+    private void UpdateRangedShoot()
+    {
+        StopHorizontalMove();
+
+        if (!actionTriggeredInState && stateTimer >= rangedFireMoment)
+        {
+            SpawnArmProjectile();
+        }
+
+        if (stateTimer >= rangedDuration)
+        {
+            FinishAction();
+        }
+    }
+
+    private void UpdateLaserCast()
+    {
+        StopHorizontalMove();
+
+        if (!actionTriggeredInState && stateTimer >= laserSpawnMoment)
+        {
+            SpawnLaserBeam();
+        }
+
+        if (stateTimer >= laserCastDuration)
+        {
+            FinishAction();
+        }
+    }
+
+    private void UpdateShieldBlock()
+    {
+        StopHorizontalMove();
+
+        if (stateTimer >= shieldDuration)
+        {
+            if (shieldBadgeText != null)
+                shieldBadgeText.gameObject.SetActive(false);
+
+            // Counter-attack right after shield drops
+            if (player != null && Vector2.Distance(transform.position, player.position) <= meleeRange)
+                EnterState(BossState.MeleeSmash);
+            else
+                EnterState(BossState.RangedShoot);
+        }
+    }
+
+    // Also exposed for optional Animation Events
+    public void PerformMeleeHit()
+    {
+        if (actionTriggeredInState || currentState != BossState.MeleeSmash)
+            return;
+
+        actionTriggeredInState = true;
+        Transform point = meleeAttackPoint != null ? meleeAttackPoint : transform;
+        Collider2D[] hits = Physics2D.OverlapCircleAll(point.position, meleeRadius, playerLayer);
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i] == null)
+                continue;
+
+            PlayerHealth health = hits[i].GetComponent<PlayerHealth>() ?? hits[i].GetComponentInParent<PlayerHealth>();
+            if (health != null)
+            {
+                health.TakeDamage(meleeDamage);
+                return;
+            }
+        }
+    }
+
+    public void SpawnArmProjectile()
+    {
+        if (actionTriggeredInState || currentState != BossState.RangedShoot)
+            return;
+
+        actionTriggeredInState = true;
+        Vector3 spawnPos = projectileFirePoint != null
+            ? projectileFirePoint.position
+            : transform.position + new Vector3(facingDirection * 0.9f, 0.25f, 0f);
+
+        Vector2 dir;
+        if (player != null)
+        {
+            Vector2 aimTarget = new Vector2(player.position.x, player.position.y + 0.1f);
+            dir = (aimTarget - (Vector2)spawnPos).normalized;
+        }
+        else
+        {
+            dir = new Vector2(facingDirection, 0f);
+        }
+
+        GameObject projObj = projectilePrefab != null
+            ? Instantiate(projectilePrefab, spawnPos, Quaternion.identity)
+            : CreateFallbackProjectile(spawnPos);
+
+        GolemArmProjectile proj = projObj.GetComponent<GolemArmProjectile>() ?? projObj.AddComponent<GolemArmProjectile>();
+        proj.Initialize(dir, projectileDamage, projectileSpeed * (isEnraged ? 1.2f : 1f));
+    }
+
+    public void SpawnLaserBeam()
+    {
+        if (actionTriggeredInState || currentState != BossState.LaserCast)
+            return;
+
+        actionTriggeredInState = true;
+        // Chest-height horizontal beam: Player can crouch under it or jump over it!
+        Vector3 spawnPos = laserFirePoint != null
+            ? laserFirePoint.position
+            : transform.position + new Vector3(facingDirection * 0.75f, 0.22f, 0f);
+
+        GameObject laserObj = laserPrefab != null
+            ? Instantiate(laserPrefab, spawnPos, Quaternion.identity)
+            : CreateFallbackLaser(spawnPos);
+
+        GolemLaserBeam beam = laserObj.GetComponent<GolemLaserBeam>() ?? laserObj.AddComponent<GolemLaserBeam>();
+        beam.Initialize(new Vector2(facingDirection, 0f), laserDamage, laserLength);
+    }
+
+    private GameObject CreateFallbackProjectile(Vector3 pos)
+    {
+        GameObject obj = new GameObject("GolemProjectile_Runtime");
+        obj.transform.position = pos;
+        CircleCollider2D col = obj.AddComponent<CircleCollider2D>();
+        col.isTrigger = true;
+        col.radius = 0.28f;
+        Rigidbody2D projRb = obj.AddComponent<Rigidbody2D>();
+        projRb.gravityScale = 0f;
+        obj.AddComponent<GolemArmProjectile>();
+        return obj;
+    }
+
+    private GameObject CreateFallbackLaser(Vector3 pos)
+    {
+        GameObject obj = new GameObject("GolemLaser_Runtime");
+        obj.transform.position = pos;
+        obj.AddComponent<GolemLaserBeam>();
+        return obj;
+    }
+
+    private void FinishAction()
+    {
+        float cooldown = decisionCooldown * (isEnraged ? 0.65f : 1f);
+        nextDecisionTime = Time.time + cooldown;
+        EnterState(BossState.Idle);
+    }
+
+    private void HandleHealthChanged(int current, int max)
+    {
+        if (!isEnraged && max > 0 && (float)current / max <= enrageThreshold)
+        {
+            isEnraged = true;
+        }
+
+        UpdateBossHud();
+    }
+
+    private void HandleEnemyDied()
+    {
+        UpdateBossHud();
+        StartCoroutine(HideHudAfterDelay());
+        OnBossDefeated?.Invoke();
+    }
+
+    private IEnumerator HideHudAfterDelay()
+    {
+        yield return new WaitForSeconds(1.2f);
+        if (bossHudCanvas != null)
+            bossHudCanvas.gameObject.SetActive(false);
+    }
+
+    public void SetHitState(bool isHit)
+    {
+        if (currentState == BossState.Die)
+            return;
+
+        if (isHit)
+        {
+            EnterState(BossState.Hurt);
+        }
+        else if (currentState == BossState.Hurt)
+        {
+            nextDecisionTime = Time.time + 0.35f;
+            EnterState(BossState.Idle);
+        }
+    }
+
+    public void Die()
+    {
+        if (currentState == BossState.Die)
+            return;
+
+        EnterState(BossState.Die);
+    }
+
+    private void StopHorizontalMove()
+    {
+        if (rb != null)
+            rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+    }
+
+    private void FacePlayer()
+    {
+        if (player == null)
+            return;
+
+        FaceDirection(player.position.x - transform.position.x);
+    }
+
+    private void FaceDirection(float xDir)
+    {
+        if (Mathf.Abs(xDir) < 0.05f)
+            return;
+
+        facingDirection = xDir > 0f ? 1 : -1;
+
+        if (spriteRenderer != null)
+            spriteRenderer.flipX = spriteFacesRight ? facingDirection < 0 : facingDirection > 0;
+
+        MirrorLocalPoint(meleeAttackPoint);
+        MirrorLocalPoint(projectileFirePoint);
+        MirrorLocalPoint(laserFirePoint);
+    }
+
+    private void MirrorLocalPoint(Transform point)
+    {
+        if (point == null || point == transform)
+            return;
+
+        Vector3 localPos = point.localPosition;
+        localPos.x = Mathf.Abs(localPos.x) * facingDirection;
+        point.localPosition = localPos;
+    }
+
+    private void SetAnimatorBool(string param, bool value)
+    {
+        if (animator != null && animator.runtimeAnimatorController != null)
+            animator.SetBool(param, value);
+    }
+
+    private void TriggerAnimator(string param)
+    {
+        if (animator != null && animator.runtimeAnimatorController != null)
+        {
+            animator.ResetTrigger(param);
+            animator.SetTrigger(param);
+        }
+    }
+
+    private void BuildBossHud()
+    {
+        bossHudCanvas = PuzzleUIFactory.CreateOverlayCanvas("BossHealthHUD", 40);
+        RectTransform barBg = PuzzleUIFactory.CreatePanel(
+            bossHudCanvas.transform,
+            "BossBarBg",
+            new Vector2(0.5f, 1f),
+            new Vector2(0.5f, 1f),
+            new Vector2(0f, -38f),
+            new Vector2(540f, 54f),
+            new Color(0.08f, 0.09f, 0.13f, 0.86f)
+        );
+
+        PuzzleUIFactory.CreateText(
+            barBg,
+            "BossTitle",
+            bossDisplayName,
+            18,
+            TextAnchor.MiddleLeft,
+            new Color(0.95f, 0.85f, 0.45f, 1f),
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0f, 14f),
+            new Vector2(510f, 22f)
+        );
+
+        hpLabelText = PuzzleUIFactory.CreateText(
+            barBg,
+            "BossHpLabel",
+            string.Empty,
+            15,
+            TextAnchor.MiddleRight,
+            Color.white,
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0f, 14f),
+            new Vector2(510f, 22f)
+        );
+
+        RectTransform track = PuzzleUIFactory.CreatePanel(
+            barBg,
+            "HpTrack",
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0f, -11f),
+            new Vector2(510f, 14f),
+            new Color(0.18f, 0.07f, 0.08f, 1f)
+        );
+
+        RectTransform fillRect = PuzzleUIFactory.CreatePanel(
+            track,
+            "HpFill",
+            new Vector2(0f, 0.5f),
+            new Vector2(0f, 0.5f),
+            Vector2.zero,
+            new Vector2(510f, 14f),
+            new Color(0.24f, 0.72f, 0.96f, 1f)
+        );
+        fillRect.pivot = new Vector2(0f, 0.5f);
+        hpFillImage = fillRect.GetComponent<Image>();
+
+        shieldBadgeText = PuzzleUIFactory.CreateText(
+            barBg,
+            "ShieldBadge",
+            "[SHIELDED]",
+            14,
+            TextAnchor.MiddleCenter,
+            new Color(0.55f, 0.9f, 1f, 1f),
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0.5f, 0.5f),
+            new Vector2(0f, -34f),
+            new Vector2(220f, 22f)
+        );
+        shieldBadgeText.gameObject.SetActive(false);
+    }
+
+    private void UpdateBossHud()
+    {
+        if (enemyHealth == null)
+            return;
+
+        if (hpFillImage != null)
+        {
+            float ratio = enemyHealth.MaxHealth > 0
+                ? Mathf.Clamp01((float)enemyHealth.CurrentHealth / enemyHealth.MaxHealth)
+                : 0f;
+            hpFillImage.rectTransform.sizeDelta = new Vector2(510f * ratio, 14f);
+            hpFillImage.color = isEnraged
+                ? new Color(0.95f, 0.32f, 0.25f, 1f)
+                : new Color(0.24f, 0.72f, 0.96f, 1f);
+        }
+
+        if (hpLabelText != null)
+        {
+            hpLabelText.text = $"{enemyHealth.CurrentHealth} / {enemyHealth.MaxHealth}";
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, aggroRange);
+
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(transform.position, meleeRange);
+
+        Gizmos.color = Color.red;
+        Transform mp = meleeAttackPoint != null ? meleeAttackPoint : transform;
+        Gizmos.DrawWireSphere(mp.position, meleeRadius);
+    }
+}
