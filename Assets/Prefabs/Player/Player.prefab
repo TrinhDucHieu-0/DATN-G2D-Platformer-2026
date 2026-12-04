@@ -108,7 +108,7 @@ CapsuleCollider2D:
   m_Enabled: 1
   serializedVersion: 3
   m_Density: 1
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 6200000, guid: 4ac40699f32036f44901a0370b02fc79, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -183,6 +183,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   rollSpeed: 8
+  crouchMoveSpeed: 2.6
+  crouchHeightRatio: 0.56
+  ceilingCheckPadding: 0.04
   animator: {fileID: 7620486574208431309}
 --- !u!114 &4251123830346182496
 MonoBehaviour:

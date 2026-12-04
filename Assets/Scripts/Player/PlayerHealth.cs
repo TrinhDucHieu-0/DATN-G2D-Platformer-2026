@@ -8,11 +8,20 @@ public class PlayerHealth : MonoBehaviour
 
     private int currentHealth;
     private bool isDead;
+    private float invulnerableUntil;
 
     private PlayerKnightController playerController;
 
     public int CurrentHealth => currentHealth;
     public int MaxHealth => maxHealth;
+    public bool IsDead => isDead;
+    public bool IsInvulnerable => Time.time < invulnerableUntil;
+
+    public void GrantInvulnerability(float duration)
+    {
+        if (duration > 0f)
+            invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + duration);
+    }
 
     private void Awake()
     {
@@ -24,7 +33,15 @@ public class PlayerHealth : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
+        TakeDamage(damage, bypassInvulnerability: false);
+    }
+
+    public void TakeDamage(int damage, bool bypassInvulnerability)
+    {
         if (isDead || damage <= 0)
+            return;
+
+        if (!bypassInvulnerability && IsInvulnerable)
             return;
 
         currentHealth -= damage;

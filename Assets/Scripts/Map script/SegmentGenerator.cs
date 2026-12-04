@@ -120,17 +120,73 @@ public class SegmentGenerator : MonoBehaviour
             cameraFollow = Camera.main.GetComponent<CameraFollow>();
         }
 
-        if (cameraFollow != null && end.exitPoint != null)
+        if (cameraFollow != null)
         {
-            cameraFollow.SetMaxX(
-                end.exitPoint.position.x
-            );
+            ConfigureCameraBounds(start, end);
         }
 
         Debug.Log(
             "Map generated successfully! Total segments: "
             + spawnedSegments.Count
         );
+    }
+
+    private void ConfigureCameraBounds(MapSegment start, MapSegment end)
+    {
+        float globalMinX = start != null && start.entryPoint != null ? start.entryPoint.position.x : transform.position.x;
+        float globalMaxX = end != null && end.exitPoint != null ? end.exitPoint.position.x : 240f;
+
+        cameraFollow.SetMinX(globalMinX);
+        cameraFollow.SetMaxX(globalMaxX);
+        cameraFollow.ClearSegmentZones();
+
+        float lowestFloorY = float.MaxValue;
+        float highestTopY = float.MinValue;
+
+        for (int i = 0; i < spawnedSegments.Count; i++)
+        {
+            MapSegment seg = spawnedSegments[i];
+            if (seg == null)
+                continue;
+
+            float segMinX = seg.entryPoint != null ? seg.entryPoint.position.x : seg.transform.position.x;
+            float segMaxX = seg.exitPoint != null ? seg.exitPoint.position.x : segMinX + 20f;
+            float segFloorMinY = float.MaxValue;
+            float segTopMaxY = float.MinValue;
+
+            Collider2D[] cols = seg.GetComponentsInChildren<Collider2D>(false);
+            for (int c = 0; c < cols.Length; c++)
+            {
+                if (cols[c] == null || cols[c].isTrigger)
+                    continue;
+
+                float top = cols[c].bounds.max.y;
+                if (top < segFloorMinY)
+                    segFloorMinY = top;
+                if (top > segTopMaxY)
+                    segTopMaxY = top;
+
+                segMinX = Mathf.Min(segMinX, cols[c].bounds.min.x);
+                segMaxX = Mathf.Max(segMaxX, cols[c].bounds.max.x);
+            }
+
+            if (segFloorMinY == float.MaxValue)
+                segFloorMinY = seg.entryPoint != null ? seg.entryPoint.position.y : 0f;
+            if (segTopMaxY == float.MinValue)
+                segTopMaxY = segFloorMinY + 6f;
+
+            lowestFloorY = Mathf.Min(lowestFloorY, segFloorMinY);
+            highestTopY = Mathf.Max(highestTopY, segTopMaxY);
+
+            cameraFollow.AddSegmentZone(segMinX, segMaxX, segFloorMinY - 2.3f, segTopMaxY + 14f);
+        }
+
+        if (lowestFloorY == float.MaxValue)
+            lowestFloorY = -2f;
+        if (highestTopY == float.MinValue)
+            highestTopY = 8f;
+
+        cameraFollow.SetBoundsY(lowestFloorY - 2.3f, Mathf.Max(highestTopY + 14f, 18f));
     }
 
     // =========================================

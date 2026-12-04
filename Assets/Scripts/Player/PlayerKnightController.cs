@@ -53,6 +53,14 @@ public class PlayerKnightController : MonoBehaviour
     private Vector2 crouchColliderSize;
     private Vector2 crouchColliderOffset;
 
+    private Transform visualTransform;
+    private Vector3 standingVisualLocalPos;
+    private float visualBaseScaleY = 1f;
+    private float standingSpriteBottomLocal = -0.71f;
+
+    private Vector2 lastSafeGroundedPosition;
+    private bool hasSafeGroundedPosition;
+
     private bool comboRequested;
     private bool attackHitDone;
 
@@ -67,6 +75,21 @@ public class PlayerKnightController : MonoBehaviour
     public int BaseAttackDamage => attackDamage;
     public Transform AttackPoint => attackPoint;
     public Animator PlayerAnimator => animator;
+    public Vector2 LastSafeGroundedPosition => lastSafeGroundedPosition;
+    public bool HasSafeGroundedPosition => hasSafeGroundedPosition;
+
+    public void TeleportToSafePosition(Vector2 targetPosition)
+    {
+        SetCrouchState(false);
+        transform.position = targetPosition;
+        if (rb != null)
+        {
+            rb.position = targetPosition;
+            rb.linearVelocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+        }
+        Physics2D.SyncTransforms();
+    }
 
     public void SetControlLocked(bool locked)
     {
@@ -139,10 +162,22 @@ public class PlayerKnightController : MonoBehaviour
         bodyCollider = GetComponent<CapsuleCollider2D>();
         chargedSkill = GetComponent<PlayerChargedRangedSkill>();
 
+        if (spriteRenderer != null)
+        {
+            visualTransform = spriteRenderer.transform;
+            standingVisualLocalPos = visualTransform.localPosition;
+            visualBaseScaleY = Mathf.Abs(visualTransform.localScale.y) > 0.001f ? Mathf.Abs(visualTransform.localScale.y) : 1f;
+            if (spriteRenderer.sprite != null)
+                standingSpriteBottomLocal = standingVisualLocalPos.y + spriteRenderer.sprite.bounds.min.y * visualBaseScaleY;
+        }
+
         if (bodyCollider != null)
         {
             standingColliderSize = bodyCollider.size;
             standingColliderOffset = bodyCollider.offset;
+
+            if (spriteRenderer == null || spriteRenderer.sprite == null)
+                standingSpriteBottomLocal = standingColliderOffset.y - standingColliderSize.y * 0.5f;
 
             float targetHeight = Mathf.Max(standingColliderSize.x, standingColliderSize.y * crouchHeightRatio);
             float bottomY = standingColliderOffset.y - standingColliderSize.y * 0.5f;
@@ -349,10 +384,51 @@ public class PlayerKnightController : MonoBehaviour
 
     private void CheckGround()
     {
-        isGrounded = Physics2D.OverlapCircle(
+        if (groundCheck == null)
+        {
+            isGrounded = false;
+            return;
+        }
+
+        Collider2D groundCol = Physics2D.OverlapCircle(
             groundCheck.position,
             groundCheckRadius,
             groundLayer
+        );
+
+        isGrounded = groundCol != null;
+
+        // Track last safe grounded spot (skip triggers/traps/one-frame edges)
+        if (isGrounded && !isDead && !isHit && !groundCol.isTrigger && groundCol.GetComponentInParent<TrapDamage>() == null)
+        {
+            lastSafeGroundedPosition = transform.position;
+            hasSafeGroundedPosition = true;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        SyncCrouchVisualAlignment();
+    }
+
+    private void SyncCrouchVisualAlignment()
+    {
+        if (visualTransform == null || spriteRenderer == null || spriteRenderer.sprite == null)
+            return;
+
+        if (!isCrouching)
+        {
+            if (visualTransform.localPosition != standingVisualLocalPos)
+                visualTransform.localPosition = standingVisualLocalPos;
+            return;
+        }
+
+        float currentBottomLocal = spriteRenderer.sprite.bounds.min.y * visualBaseScaleY;
+        float deltaY = standingSpriteBottomLocal - currentBottomLocal;
+        visualTransform.localPosition = new Vector3(
+            standingVisualLocalPos.x,
+            standingVisualLocalPos.y + deltaY,
+            standingVisualLocalPos.z
         );
     }
 

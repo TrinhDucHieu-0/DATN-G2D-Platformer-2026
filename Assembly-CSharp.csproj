@@ -59,6 +59,7 @@
     <Compile Include="Assets\Scripts\Enemy\EnemyHealth.cs" />
     <Compile Include="Assets\Scripts\Boss\GolemArmProjectile.cs" />
     <Compile Include="Assets\Scripts\Puzzle\FishingPuzzleController.cs" />
+    <Compile Include="Assets\Scripts\Map script\PitHazardRespawn.cs" />
     <Compile Include="Assets\Scripts\CoinManager.cs" />
     <Compile Include="Assets\Scripts\Map script\PortalExit.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerKnightController.cs" />

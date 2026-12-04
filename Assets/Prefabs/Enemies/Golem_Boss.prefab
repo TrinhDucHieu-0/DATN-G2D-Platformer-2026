@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 152046148369224892}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.45, y: 0.85, z: 0}
+  m_LocalPosition: {x: 2.35, y: 1.35, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -56,7 +56,7 @@ Transform:
   m_GameObject: {fileID: 2446898144971080258}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.8, y: 1.02, z: 0}
+  m_LocalPosition: {x: 1.55, y: 1.05, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -87,7 +87,7 @@ Transform:
   m_GameObject: {fileID: 7643824276951899684}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.1, y: 0.95, z: 0}
+  m_LocalPosition: {x: 2.75, y: 1.85, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -193,7 +193,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.92}
+  m_Offset: {x: 0, y: 1.525}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0, y: 0}
@@ -203,7 +203,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.25, y: 1.85}
+  m_Size: {x: 2.35, y: 3.05}
   m_EdgeRadius: 0
 --- !u!114 &3858034568882508228
 MonoBehaviour:
@@ -240,13 +240,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GolemBossAI
   spriteFacesRight: 1
   player: {fileID: 0}
-  aggroRange: 16
+  aggroRange: 20
   moveSpeed: 2.6
   enrageSpeedMultiplier: 1.3
-  meleeRange: 2.9
-  rangedPreferredDistance: 6.5
+  meleeRange: 4.2
+  rangedPreferredDistance: 8.5
   meleeAttackPoint: {fileID: 771008634078513369}
-  meleeRadius: 1.55
+  meleeRadius: 2.15
   meleeDamage: 20
   meleeDuration: 0.9
   meleeHitMoment: 0.52
@@ -256,17 +256,20 @@ MonoBehaviour:
   projectilePrefab: {fileID: 6051048687112612434, guid: 8a7e60906ba209446bb6ca904f8e6ccf, type: 3}
   projectileFirePoint: {fileID: 8285303126930785613}
   projectileDamage: 15
-  projectileSpeed: 9.5
+  projectileSpeed: 10.5
   rangedDuration: 0.95
   rangedFireMoment: 0.55
   laserPrefab: {fileID: 4525775786344350157, guid: 60b1b67d300b24c4889d43220708773e, type: 3}
   laserFirePoint: {fileID: 2646381055098626747}
   laserDamage: 22
-  laserLength: 15
+  laserLength: 18
   laserCastDuration: 1.65
   laserSpawnMoment: 0.35
-  shieldDuration: 1.5
-  shieldCooldown: 7.5
+  shieldDuration: 2.2
+  shieldCooldown: 8
+  maxBlockedHitsBeforeCounter: 3
+  shieldTintColor: {r: 0.55, g: 0.88, b: 1, a: 1}
+  shieldBlockSfx: {fileID: 0}
   decisionCooldown: 0.95
   enrageThreshold: 0.5
   animator: {fileID: 5698014732063150966}
@@ -302,7 +305,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 2.8, y: 2.8, z: 1}
+  m_LocalScale: {x: 7, y: 7, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2752988907439557891}

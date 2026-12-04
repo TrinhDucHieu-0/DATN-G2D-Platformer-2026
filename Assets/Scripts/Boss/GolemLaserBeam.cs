@@ -14,8 +14,8 @@ public class GolemLaserBeam : MonoBehaviour
 
     [Header("Beam Geometry & Damage")]
     [SerializeField] private int damage = 22;
-    [SerializeField] private float beamLength = 15f;
-    [SerializeField] private float beamThickness = 0.34f;
+    [SerializeField] private float beamLength = 18f;
+    [SerializeField] private float beamThickness = 0.40f;
     [SerializeField] private LayerMask playerLayer;
 
     [Header("References")]

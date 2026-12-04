@@ -342,10 +342,10 @@ public static class MonsterAndArenaSetupEditor
     // 4. MINI-BOSS GOLEM & WEAPON PREFABS
     // =========================================================================
 
-    private static GameObject BuildGolemBossAssetsAndPrefab()
+    public static GameObject BuildGolemBossAssetsAndPrefab()
     {
-        // Golem Character_sheet: 1000x1000 -> 10x10 cells of 100x100; pivot feet at (0.5, 0.25)
-        Dictionary<string, Sprite> golemGrid = EnsureNamedGridSlice(GolemSheetPath, 100, 100, 10, 10, new Vector2(0.5f, 0.25f), "Golem");
+        // Golem Character_sheet: 1000x1000 -> 10x10 cells of 100x100; exact feet center at (0.49, 0.30)
+        Dictionary<string, Sprite> golemGrid = EnsureNamedGridSlice(GolemSheetPath, 100, 100, 10, 10, new Vector2(0.49f, 0.30f), "Golem");
 
         Sprite[] idleFrames = PickRowRange(golemGrid, "Golem", 0, 0, 4);
         Sprite[] moveFrames = PickRowRange(golemGrid, "Golem", 1, 0, 8);
@@ -427,27 +427,27 @@ public static class MonsterAndArenaSetupEditor
         rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         BoxCollider2D col = root.AddComponent<BoxCollider2D>();
-        col.size = new Vector2(1.25f, 1.85f);
-        col.offset = new Vector2(0f, 0.92f);
+        col.size = new Vector2(2.35f, 3.05f);
+        col.offset = new Vector2(0f, 1.525f);
 
         EnemyHealth health = root.AddComponent<EnemyHealth>();
         health.Configure(350, 0.45f, 1.6f, newDestroyOnDie: false, newAllowHitStun: true);
 
-        GameObject visual = CreateEnemyVisualChild(root, "Visual", idleFrames.Length > 0 ? idleFrames[0] : null, golemCtrl, new Vector3(2.8f, 2.8f, 1f));
+        GameObject visual = CreateEnemyVisualChild(root, "Visual", idleFrames.Length > 0 ? idleFrames[0] : null, golemCtrl, new Vector3(7.0f, 7.0f, 1f));
         visual.AddComponent<EnemyAnimationEvent>();
 
         Transform meleePoint = new GameObject("MeleeAttackPoint").transform;
         meleePoint.SetParent(root.transform, false);
-        meleePoint.localPosition = new Vector3(1.45f, 0.85f, 0f);
+        meleePoint.localPosition = new Vector3(2.35f, 1.35f, 0f);
 
         Transform projPoint = new GameObject("ProjectileFirePoint").transform;
         projPoint.SetParent(root.transform, false);
-        projPoint.localPosition = new Vector3(1.1f, 0.95f, 0f);
+        projPoint.localPosition = new Vector3(2.75f, 1.85f, 0f);
 
         Transform laserPoint = new GameObject("LaserFirePoint").transform;
         laserPoint.SetParent(root.transform, false);
-        // Positioned at chest height (~1.02 above floor) so standing Knight is hit, crouched Knight ducks underneath!
-        laserPoint.localPosition = new Vector3(0.8f, 1.02f, 0f);
+        // Positioned at ~1.05 above floor so standing Knight (1.37) is hit, crouched Knight (0.77) ducks underneath!
+        laserPoint.localPosition = new Vector3(1.55f, 1.05f, 0f);
 
         GolemBossAI bossAI = root.AddComponent<GolemBossAI>();
         SerializedObject bossSO = new SerializedObject(bossAI);
@@ -480,7 +480,7 @@ public static class MonsterAndArenaSetupEditor
         EditorUtility.SetDirty(ctrl);
 
         GameObject obj = new GameObject("GolemProjectile");
-        obj.transform.localScale = new Vector3(1.8f, 1.8f, 1f);
+        obj.transform.localScale = new Vector3(2.4f, 2.4f, 1f);
 
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = projFrames.Length > 0 ? projFrames[0] : null;
@@ -496,7 +496,7 @@ public static class MonsterAndArenaSetupEditor
 
         CircleCollider2D col = obj.AddComponent<CircleCollider2D>();
         col.isTrigger = true;
-        col.radius = 0.25f;
+        col.radius = 0.28f;
 
         obj.AddComponent<GolemArmProjectile>();
 
@@ -529,7 +529,7 @@ public static class MonsterAndArenaSetupEditor
         EditorUtility.SetDirty(ctrl);
 
         GameObject obj = new GameObject("GolemLaser");
-        obj.transform.localScale = new Vector3(1.5f, 1.5f, 1f);
+        obj.transform.localScale = new Vector3(2.0f, 2.0f, 1f);
 
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = chargeList.Count > 0 ? chargeList[0] : null;
@@ -595,12 +595,10 @@ public static class MonsterAndArenaSetupEditor
         CreateWallWithVisual("RightArenaWall", new Vector3(maxX + 0.6f, 3.6f, 0f), new Vector2(1.2f, 11.5f), new Color(0.45f, 0.48f, 0.56f, 1f));
         CreateGroundBlock("ArenaCeiling", new Vector3(0f, 8.8f, 0f), new Vector2(28f, 1.2f), new Color(0.45f, 0.48f, 0.56f, 1f));
 
-        // Tactical stone platforms
-        CreateGroundBlock("LeftLedge", new Vector3(-7.0f, 1.7f, 0f), new Vector2(3.6f, 0.45f), new Color(0.68f, 0.72f, 0.8f, 1f), usePillarSprite: true);
-        CreateGroundBlock("RightLedge", new Vector3(7.0f, 1.7f, 0f), new Vector2(3.6f, 0.45f), new Color(0.68f, 0.72f, 0.8f, 1f), usePillarSprite: true);
-
-        // Low crouch-under stone arch on far left (-7.4): bottom at -0.10 => 0.86 clearance (Crouch passes easily, Stand blocks!)
-        CreateGroundBlock("LowCrouchArch", new Vector3(-7.4f, 0.25f, 0f), new Vector2(2.2f, 0.7f), new Color(0.62f, 0.65f, 0.75f, 1f), usePillarSprite: true);
+        // Tactical one-way platforms (jump through from below, stand on top)
+        CreateGroundBlock("LeftLedge", new Vector3(-6.2f, 1.45f, 0f), new Vector2(3.6f, 0.45f), new Color(0.68f, 0.72f, 0.8f, 1f), usePillarSprite: true, oneWay: true);
+        CreateGroundBlock("RightLedge", new Vector3(6.8f, 3.8f, 0f), new Vector2(3.6f, 0.45f), new Color(0.68f, 0.72f, 0.8f, 1f), usePillarSprite: true, oneWay: true);
+        CreateGroundBlock("LowCrouchArch", new Vector3(0.0f, 3.0f, 0f), new Vector2(3.2f, 0.45f), new Color(0.62f, 0.65f, 0.75f, 1f), usePillarSprite: true, oneWay: true);
 
         // HUD
         GameObject hudObj = new GameObject("PuzzleHudDisplay");
@@ -1043,7 +1041,7 @@ public static class MonsterAndArenaSetupEditor
         }
     }
 
-    private static void CreateGroundBlock(string name, Vector3 position, Vector2 size, Color tint, bool usePillarSprite = false)
+    private static void CreateGroundBlock(string name, Vector3 position, Vector2 size, Color tint, bool usePillarSprite = false, bool oneWay = false)
     {
         GameObject obj = new GameObject(name);
         obj.layer = GroundLayer;
@@ -1062,6 +1060,15 @@ public static class MonsterAndArenaSetupEditor
 
         BoxCollider2D col = obj.AddComponent<BoxCollider2D>();
         col.size = size;
+
+        if (oneWay)
+        {
+            col.usedByEffector = true;
+            PlatformEffector2D effector = obj.AddComponent<PlatformEffector2D>();
+            effector.useOneWay = true;
+            effector.useOneWayGrouping = true;
+            effector.surfaceArc = 170f;
+        }
     }
 
     private static void CreateWallWithVisual(string name, Vector3 position, Vector2 size, Color tint)

@@ -1655,6 +1655,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Gate
       objectReference: {fileID: 0}
+    - target: {fileID: 6588010615997232172, guid: 310644954ba7f194fac2bc660fabf150, type: 3}
+      propertyPath: nextSceneName
+      value: GolemArena
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

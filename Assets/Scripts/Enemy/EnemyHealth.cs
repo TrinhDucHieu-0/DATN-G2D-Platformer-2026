@@ -22,18 +22,22 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField] private bool allowHitStun = true;
 
     private float damageMultiplier = 1f;
+    private bool isInvulnerable;
     private IEnemyAIController aiController;
 
     public event System.Action<int, int> OnHealthChanged;
     public event System.Action<int> OnDamaged;
+    public event System.Action OnAttackBlocked;
     public event System.Action OnDied;
 
     public int CurrentHealth => currentHealth;
     public int MaxHealth => maxHealth;
     public bool IsDead => isDead;
+    public bool IsInvulnerable => isInvulnerable;
 
     public void SetAllowHitStun(bool value) => allowHitStun = value;
     public void SetDestroyOnDie(bool value) => destroyOnDie = value;
+    public void SetInvulnerable(bool value) => isInvulnerable = value;
     public void SetDamageMultiplier(float multiplier) => damageMultiplier = Mathf.Clamp(multiplier, 0f, 5f);
 
     private IEnemyAIController ResolveAIController()
@@ -88,6 +92,13 @@ public class EnemyHealth : MonoBehaviour
     {
         if (isDead || damage <= 0)
             return;
+
+        if (isInvulnerable)
+        {
+            Debug.Log($"{name} blocked incoming attack ({damage} dmg)!");
+            OnAttackBlocked?.Invoke();
+            return;
+        }
 
         int finalDamage = Mathf.Max(1, Mathf.RoundToInt(damage * damageMultiplier));
         currentHealth -= finalDamage;
