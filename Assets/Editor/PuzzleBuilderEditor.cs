@@ -174,7 +174,8 @@ public static class PuzzleBuilderEditor
         GameObject returnGatePrefab,
         Vector3 returnGatePos,
         Vector3 playerSpawnPos,
-        Sprite squareSprite)
+        Sprite squareSprite,
+        bool useNeonMirrorRoom = false)
     {
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -184,7 +185,7 @@ public static class PuzzleBuilderEditor
         Camera cam = camObj.AddComponent<Camera>();
         cam.orthographic = true;
         cam.orthographicSize = 5.5f;
-        cam.backgroundColor = bgTint;
+        cam.backgroundColor = useNeonMirrorRoom ? Color.black : bgTint;
         cam.clearFlags = CameraClearFlags.SolidColor;
         camObj.AddComponent<AudioListener>();
         camObj.AddComponent<UniversalAdditionalCameraData>();
@@ -205,15 +206,30 @@ public static class PuzzleBuilderEditor
         light2D.intensity = 1.0f;
         light2D.color = Color.white;
 
-        CreateBackdrop(bgTint, (minX + maxX) * 0.5f);
+        if (!useNeonMirrorRoom)
+            CreateBackdrop(bgTint, (minX + maxX) * 0.5f);
 
         // Floor center y = -1.6, height = 1.28 => top surface y = -0.96
         float floorWidth = (maxX - minX) + 6f;
         float floorCenterX = (minX + maxX) * 0.5f;
-        CreateGroundBlock("MainGround", new Vector3(floorCenterX, -1.6f, 0f), new Vector2(floorWidth, 1.28f), new Color(0.88f, 0.92f, 0.96f, 1f), squareSprite);
+        CreateGroundBlock(
+            "MainGround",
+            new Vector3(floorCenterX, -1.6f, 0f),
+            new Vector2(floorWidth, 1.28f),
+            new Color(0.88f, 0.92f, 0.96f, 1f),
+            squareSprite,
+            usePillarSprite: false,
+            hideVisual: useNeonMirrorRoom
+        );
 
         CreateWall("LeftBoundary", new Vector3(minX - 0.5f, 4f, 0f), new Vector2(1f, 16f));
         CreateWall("RightBoundary", new Vector3(maxX + 0.5f, 4f, 0f), new Vector2(1f, 16f));
+
+        if (useNeonMirrorRoom)
+        {
+            GameObject mirrorObj = new GameObject(nameof(NeonAbyssMirrorRoom));
+            mirrorObj.AddComponent<NeonAbyssMirrorRoom>();
+        }
 
         GameObject hudObj = new GameObject("PuzzleHudDisplay");
         hudObj.AddComponent<PuzzleHudDisplay>();
@@ -291,13 +307,14 @@ public static class PuzzleBuilderEditor
     {
         CreateBasePuzzleScene(
             PianoScenePath,
-            new Color(0.08f, 0.06f, 0.16f, 1f),
+            Color.black,
             minX: -14f,
             maxX: 20f,
             returnGatePrefab: returnGatePrefab,
             returnGatePos: new Vector3(-9.5f, 0.02f, 0f),
             playerSpawnPos: new Vector3(-6.2f, -0.1f, 0f),
-            squareSprite: squareSprite
+            squareSprite: squareSprite,
+            useNeonMirrorRoom: true
         );
 
         GameObject controllerObj = new GameObject("PianoPuzzleController");
@@ -307,16 +324,6 @@ public static class PuzzleBuilderEditor
         rewardPoint.transform.position = new Vector3(4.1f, 0.25f, 0f);
 
         GameObject stageRoot = new GameObject("NeonPianoStage");
-
-        // Decorative dark Neon Piano stage deck underneath the keys (zero blocking colliders)
-        GameObject stageDeck = new GameObject("NeonPianoStageDeck");
-        stageDeck.transform.SetParent(stageRoot.transform, false);
-        stageDeck.transform.position = new Vector3(4.1f, -0.92f, 0f);
-        stageDeck.transform.localScale = new Vector3(15.2f, 0.26f, 1f);
-        SpriteRenderer deckSr = stageDeck.AddComponent<SpriteRenderer>();
-        deckSr.sprite = squareSprite;
-        deckSr.color = new Color(0.08f, 0.08f, 0.15f, 1f);
-        deckSr.sortingOrder = 5;
 
         List<PianoKeyPlate> keys = new List<PianoKeyPlate>();
         float startX = -2.2f;
@@ -375,16 +382,24 @@ public static class PuzzleBuilderEditor
     {
         CreateBasePuzzleScene(
             MusicScenePath,
-            new Color(0.18f, 0.1f, 0.26f, 1f),
+            Color.black,
             minX: -14f,
             maxX: 16f,
             returnGatePrefab: returnGatePrefab,
             returnGatePos: new Vector3(-8.5f, 0.02f, 0f),
             playerSpawnPos: new Vector3(-4.2f, -0.1f, 0f),
-            squareSprite: squareSprite
+            squareSprite: squareSprite,
+            useNeonMirrorRoom: true
         );
 
-        CreateGroundBlock("MusicAltarBase", new Vector3(3.0f, -0.71f, 0f), new Vector2(2.6f, 0.5f), new Color(0.6f, 0.48f, 0.85f, 1f), squareSprite, usePillarSprite: true);
+        // Sleek glowing neon floor pad in place of stone altar platform
+        GameObject neonPad = new GameObject("NeonMusicAltarPad");
+        neonPad.transform.position = new Vector3(3.0f, -0.92f, 0f);
+        neonPad.transform.localScale = new Vector3(2.8f, 0.08f, 1f);
+        SpriteRenderer padSr = neonPad.AddComponent<SpriteRenderer>();
+        padSr.sprite = squareSprite;
+        padSr.color = new Color(0.76f, 0.36f, 1f, 0.92f);
+        padSr.sortingOrder = 6;
 
         GameObject shrineObj = new GameObject("MusicShrine");
         shrineObj.transform.position = new Vector3(3.0f, 0.15f, 0f);
@@ -474,31 +489,35 @@ public static class PuzzleBuilderEditor
         }
     }
 
-    private static void CreateGroundBlock(string name, Vector3 position, Vector2 size, Color tint, Sprite fallbackSprite, bool usePillarSprite = false)
+    private static void CreateGroundBlock(string name, Vector3 position, Vector2 size, Color tint, Sprite fallbackSprite, bool usePillarSprite = false, bool hideVisual = false)
     {
         GameObject obj = new GameObject(name);
         obj.layer = GroundLayer;
         obj.transform.position = position;
 
-        SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
-        Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(usePillarSprite ? PillarSpritePath : GroundSpritePath);
-        if (sprite != null)
+        Sprite sprite = null;
+        if (!hideVisual)
         {
-            sr.sprite = sprite;
-            sr.drawMode = SpriteDrawMode.Tiled;
-            sr.size = size;
-        }
-        else
-        {
-            sr.sprite = fallbackSprite;
-            obj.transform.localScale = new Vector3(size.x, size.y, 1f);
-        }
+            SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+            sprite = AssetDatabase.LoadAssetAtPath<Sprite>(usePillarSprite ? PillarSpritePath : GroundSpritePath);
+            if (sprite != null)
+            {
+                sr.sprite = sprite;
+                sr.drawMode = SpriteDrawMode.Tiled;
+                sr.size = size;
+            }
+            else
+            {
+                sr.sprite = fallbackSprite;
+                obj.transform.localScale = new Vector3(size.x, size.y, 1f);
+            }
 
-        sr.color = tint;
-        sr.sortingOrder = 2;
+            sr.color = tint;
+            sr.sortingOrder = 2;
+        }
 
         BoxCollider2D col = obj.AddComponent<BoxCollider2D>();
-        if (sprite != null)
+        if (hideVisual || sprite != null)
             col.size = size;
     }
 

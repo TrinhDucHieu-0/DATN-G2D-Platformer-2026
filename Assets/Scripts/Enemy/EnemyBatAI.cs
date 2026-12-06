@@ -88,11 +88,11 @@ public class EnemyBatAI : MonoBehaviour, IEnemyAIController
 
         rb.gravityScale = 0f;
         rb.freezeRotation = true;
-        homePosition = transform.position;
     }
 
     private void Start()
     {
+        RefreshSpawnAnchor();
         ResolvePlayer();
 
         if (startsAsleep)
@@ -104,6 +104,13 @@ public class EnemyBatAI : MonoBehaviour, IEnemyAIController
             SetAnimatorBool("IsAwake", true);
             EnterState(BatState.IdleFly);
         }
+    }
+
+    public void RefreshSpawnAnchor()
+    {
+        homePosition = transform.position;
+        if (rb != null)
+            rb.linearVelocity = Vector2.zero;
     }
 
     private void Update()

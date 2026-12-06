@@ -68,22 +68,43 @@ public static class MonsterAndArenaSetupEditor
         GameObject batPrefab = BuildEnemyBatAssetsAndPrefab();
         GameObject golemPrefab = BuildGolemBossAssetsAndPrefab();
 
-        BuildGolemArenaScene(golemPrefab);
+        if (!File.Exists(GolemArenaScenePath))
+            BuildGolemArenaScene(golemPrefab);
+        else
+            ProjectPolishFixEditor.FixGolemArenaInPlace();
+
         RegisterArenaSceneInBuildSettings();
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
         Debug.Log(
-            $"[MonsterAndArenaSetupEditor] Setup completed! Prefabs: {flyPrefab?.name}, {batPrefab?.name}, {golemPrefab?.name}. Opened scene: {GolemArenaScenePath}"
+            $"[MonsterAndArenaSetupEditor] Setup completed safely (existing Arena layout preserved)! Prefabs: {flyPrefab?.name}, {batPrefab?.name}, {golemPrefab?.name}."
         );
+    }
+
+    [MenuItem("Tools/Setup/Recreate Fresh Golem Arena Scene (Resets Layout)")]
+    public static void RecreateFreshArenaScene()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
+        GameObject golemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GolemBossPrefabPath);
+        if (golemPrefab == null)
+            golemPrefab = BuildGolemBossAssetsAndPrefab();
+
+        BuildGolemArenaScene(golemPrefab);
+        RegisterArenaSceneInBuildSettings();
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Debug.Log("[MonsterAndArenaSetupEditor] Recreated fresh GolemArena.unity!");
     }
 
     // =========================================================================
     // 1. PLAYER CROUCH
     // =========================================================================
 
-    private static void SetupPlayerCrouchAnimations()
+    public static void SetupPlayerCrouchAnimations()
     {
         AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(KnightControllerPath);
         if (controller == null)
@@ -174,7 +195,7 @@ public static class MonsterAndArenaSetupEditor
     // 2. ENEMY_FLY
     // =========================================================================
 
-    private static GameObject BuildEnemyFlyAssetsAndPrefab()
+    public static GameObject BuildEnemyFlyAssetsAndPrefab()
     {
         Sprite[] idleSprites = EnsureUniformGridSliceAndLoad($"{EnemyFlyFolder}/Enemy3-Idle.png", 64, 64, new Vector2(0.5f, 0.5f));
         Sprite[] flySprites = EnsureUniformGridSliceAndLoad($"{EnemyFlyFolder}/Enemy3-Fly.png", 64, 64, new Vector2(0.5f, 0.5f));
@@ -193,7 +214,7 @@ public static class MonsterAndArenaSetupEditor
         AnimationClip dieClip = CreateOrUpdateSpriteClip("Assets/Animation/Enemy_fly/Die.anim", dieSprites, 14f, false);
 
         string ctrlPath = "Assets/Animation/Enemy_fly/EnemyFly.controller";
-        AnimatorController ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+        AnimatorController ctrl = LoadOrResetControllerAtPath(ctrlPath);
         EnsureParameter(ctrl, "Speed", AnimatorControllerParameterType.Float);
         EnsureParameter(ctrl, "IsMoving", AnimatorControllerParameterType.Bool);
         EnsureParameter(ctrl, "IsDiving", AnimatorControllerParameterType.Bool);
@@ -254,7 +275,7 @@ public static class MonsterAndArenaSetupEditor
     // 3. ENEMY_BAT
     // =========================================================================
 
-    private static GameObject BuildEnemyBatAssetsAndPrefab()
+    public static GameObject BuildEnemyBatAssetsAndPrefab()
     {
         Sprite[] sleepSprites = EnsureUniformGridSliceAndLoad($"{EnemyBatFolder}/Bat-Sleep.png", 64, 64, new Vector2(0.5f, 0.5f));
         Sprite[] wakeSprites = EnsureUniformGridSliceAndLoad($"{EnemyBatFolder}/Bat-WakeUp.png", 64, 64, new Vector2(0.5f, 0.5f));
@@ -275,7 +296,7 @@ public static class MonsterAndArenaSetupEditor
         AnimationClip dieClip = CreateOrUpdateSpriteClip("Assets/Animation/Enemy_Bat/Die.anim", dieSprites, 14f, false);
 
         string ctrlPath = "Assets/Animation/Enemy_Bat/EnemyBat.controller";
-        AnimatorController ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+        AnimatorController ctrl = LoadOrResetControllerAtPath(ctrlPath);
         EnsureParameter(ctrl, "IsAwake", AnimatorControllerParameterType.Bool);
         EnsureParameter(ctrl, "WakeUp", AnimatorControllerParameterType.Trigger);
         EnsureParameter(ctrl, "IsChasing", AnimatorControllerParameterType.Bool);
@@ -370,7 +391,7 @@ public static class MonsterAndArenaSetupEditor
         AnimationClip dieClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/Die.anim", dieFrames, 10f, false);
 
         string golemCtrlPath = "Assets/Animation/Golem/Golem.controller";
-        AnimatorController golemCtrl = AnimatorController.CreateAnimatorControllerAtPath(golemCtrlPath);
+        AnimatorController golemCtrl = LoadOrResetControllerAtPath(golemCtrlPath);
         EnsureParameter(golemCtrl, "IsMoving", AnimatorControllerParameterType.Bool);
         EnsureParameter(golemCtrl, "IsShielding", AnimatorControllerParameterType.Bool);
         EnsureParameter(golemCtrl, "MeleeAttack", AnimatorControllerParameterType.Trigger);
@@ -422,13 +443,14 @@ public static class MonsterAndArenaSetupEditor
         root.layer = EnemyLayer;
 
         Rigidbody2D rb = root.AddComponent<Rigidbody2D>();
+        rb.mass = 250f;
         rb.gravityScale = 3f;
         rb.freezeRotation = true;
         rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         BoxCollider2D col = root.AddComponent<BoxCollider2D>();
-        col.size = new Vector2(2.35f, 3.05f);
-        col.offset = new Vector2(0f, 1.525f);
+        col.size = new Vector2(3.10f, 3.20f);
+        col.offset = new Vector2(0f, 1.60f);
 
         EnemyHealth health = root.AddComponent<EnemyHealth>();
         health.Configure(350, 0.45f, 1.6f, newDestroyOnDie: false, newAllowHitStun: true);
@@ -474,7 +496,7 @@ public static class MonsterAndArenaSetupEditor
         Sprite[] projFrames = frames.ToArray();
 
         AnimationClip clip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/ArmProjectile.anim", projFrames, 12f, true);
-        AnimatorController ctrl = AnimatorController.CreateAnimatorControllerAtPath("Assets/Animation/Golem/GolemProjectile.controller");
+        AnimatorController ctrl = LoadOrResetControllerAtPath("Assets/Animation/Golem/GolemProjectile.controller");
         AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
         sm.defaultState = EnsureState(sm, "Fly", clip, new Vector3(240f, 80f, 0f));
         EditorUtility.SetDirty(ctrl);
@@ -519,7 +541,7 @@ public static class MonsterAndArenaSetupEditor
         AnimationClip chargeClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/LaserCharge.anim", chargeList.ToArray(), 12f, false);
         AnimationClip fireClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/LaserFire.anim", fireList.ToArray(), 16f, true);
 
-        AnimatorController ctrl = AnimatorController.CreateAnimatorControllerAtPath("Assets/Animation/Golem/GolemLaser.controller");
+        AnimatorController ctrl = LoadOrResetControllerAtPath("Assets/Animation/Golem/GolemLaser.controller");
         EnsureParameter(ctrl, "IsFiring", AnimatorControllerParameterType.Bool);
         AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
         AnimatorState chargeState = EnsureState(sm, "LaserCharge", chargeClip, new Vector3(240f, 80f, 0f));
@@ -600,15 +622,19 @@ public static class MonsterAndArenaSetupEditor
         CreateGroundBlock("RightLedge", new Vector3(6.8f, 3.8f, 0f), new Vector2(3.6f, 0.45f), new Color(0.68f, 0.72f, 0.8f, 1f), usePillarSprite: true, oneWay: true);
         CreateGroundBlock("LowCrouchArch", new Vector3(0.0f, 3.0f, 0f), new Vector2(3.2f, 0.45f), new Color(0.62f, 0.65f, 0.75f, 1f), usePillarSprite: true, oneWay: true);
 
-        // HUD
+        // HUD & CoinManager
         GameObject hudObj = new GameObject("PuzzleHudDisplay");
         hudObj.AddComponent<PuzzleHudDisplay>();
 
-        // Entry Portal ONLY (visual arrival gate with PortalExit removed so there is NO exit until Golem dies)
+        GameObject coinObj = new GameObject("CoinManager");
+        coinObj.AddComponent<CoinManager>();
+
+        // Entry Portal ONLY (visual arrival gate with PortalExit removed; hidden cleanly on enter)
+        GameObject entryGate = null;
         GameObject gatePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GatePrefabPath);
         if (gatePrefab != null)
         {
-            GameObject entryGate = (GameObject)PrefabUtility.InstantiatePrefab(gatePrefab);
+            entryGate = (GameObject)PrefabUtility.InstantiatePrefab(gatePrefab);
             entryGate.name = "EntryPortal_ArrivalOnly";
             entryGate.transform.position = new Vector3(-10.2f, 0.02f, 0f);
 
@@ -649,6 +675,8 @@ public static class MonsterAndArenaSetupEditor
         GolemArenaManager manager = arenaManagerObj.AddComponent<GolemArenaManager>();
         SerializedObject mgrSO = new SerializedObject(manager);
         mgrSO.FindProperty("golemBoss").objectReferenceValue = bossInstance != null ? bossInstance.GetComponent<GolemBossAI>() : null;
+        mgrSO.FindProperty("entryPortalObject").objectReferenceValue = entryGate;
+        mgrSO.FindProperty("hideEntryPortalVisualOnEnter").boolValue = true;
         mgrSO.FindProperty("exitPortalPrefab").objectReferenceValue = gatePrefab;
         mgrSO.FindProperty("exitPortalSpawnPoint").objectReferenceValue = exitSpawnMarker.transform;
         mgrSO.FindProperty("nextSceneName").stringValue = "Map1";
@@ -716,6 +744,7 @@ public static class MonsterAndArenaSetupEditor
             int rows = Mathf.Max(1, height / cellH);
             string baseName = Path.GetFileNameWithoutExtension(texturePath);
 
+            Dictionary<string, GUID> existingIds = CollectExistingSpriteIds(dataProvider);
             List<SpriteRect> rects = new List<SpriteRect>(cols * rows);
             int idx = 0;
             for (int r = 0; r < rows; r++)
@@ -724,13 +753,14 @@ public static class MonsterAndArenaSetupEditor
                 {
                     int x = c * cellW;
                     int y = height - (r + 1) * cellH;
+                    string spriteName = $"{baseName}_{idx}";
                     rects.Add(new SpriteRect
                     {
-                        name = $"{baseName}_{idx}",
+                        name = spriteName,
                         rect = new Rect(x, y, cellW, cellH),
                         alignment = SpriteAlignment.Custom,
                         pivot = pivot,
-                        spriteID = GUID.Generate()
+                        spriteID = existingIds.TryGetValue(spriteName, out GUID existingId) ? existingId : GUID.Generate()
                     });
                     idx++;
                 }
@@ -773,6 +803,7 @@ public static class MonsterAndArenaSetupEditor
             ITextureDataProvider texProvider = dataProvider.GetDataProvider<ITextureDataProvider>();
             texProvider.GetTextureActualWidthAndHeight(out int width, out int height);
 
+            Dictionary<string, GUID> existingIds = CollectExistingSpriteIds(dataProvider);
             List<SpriteRect> rects = new List<SpriteRect>(cols * rows);
             for (int r = 0; r < rows; r++)
             {
@@ -783,13 +814,14 @@ public static class MonsterAndArenaSetupEditor
                     if (x + cellW > width || y < 0)
                         continue;
 
+                    string spriteName = $"{prefix}_r{r}_c{c}";
                     rects.Add(new SpriteRect
                     {
-                        name = $"{prefix}_r{r}_c{c}",
+                        name = spriteName,
                         rect = new Rect(x, y, cellW, cellH),
                         alignment = SpriteAlignment.Custom,
                         pivot = pivot,
-                        spriteID = GUID.Generate()
+                        spriteID = existingIds.TryGetValue(spriteName, out GUID existingId) ? existingId : GUID.Generate()
                     });
                 }
             }
@@ -884,6 +916,54 @@ public static class MonsterAndArenaSetupEditor
             EditorUtility.SetDirty(clip);
 
         return clip;
+    }
+
+    private static Dictionary<string, GUID> CollectExistingSpriteIds(ISpriteEditorDataProvider dataProvider)
+    {
+        Dictionary<string, GUID> map = new Dictionary<string, GUID>();
+        SpriteRect[] existing = dataProvider.GetSpriteRects();
+        if (existing == null)
+            return map;
+
+        for (int i = 0; i < existing.Length; i++)
+        {
+            if (!string.IsNullOrEmpty(existing[i].name))
+                map[existing[i].name] = existing[i].spriteID;
+        }
+        return map;
+    }
+
+    private static AnimatorController LoadOrResetControllerAtPath(string ctrlPath)
+    {
+        AnimatorController ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ctrlPath);
+        if (ctrl == null)
+            return AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+
+        // Preserve existing .controller GUID while safely resetting broken/old layers & parameters
+        for (int i = ctrl.layers.Length - 1; i >= 1; i--)
+            ctrl.RemoveLayer(i);
+
+        if (ctrl.layers.Length == 0)
+        {
+            ctrl.AddLayer("Base Layer");
+        }
+        else
+        {
+            AnimatorStateMachine sm = ctrl.layers[0].stateMachine;
+            if (sm != null)
+            {
+                foreach (AnimatorStateTransition t in sm.anyStateTransitions)
+                    sm.RemoveAnyStateTransition(t);
+                foreach (ChildAnimatorState child in sm.states)
+                    sm.RemoveState(child.state);
+            }
+        }
+
+        for (int i = ctrl.parameters.Length - 1; i >= 0; i--)
+            ctrl.RemoveParameter(i);
+
+        EditorUtility.SetDirty(ctrl);
+        return ctrl;
     }
 
     private static void EnsureParameter(AnimatorController controller, string name, AnimatorControllerParameterType type)

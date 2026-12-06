@@ -21,6 +21,10 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField] private bool destroyOnDie = true;
     [SerializeField] private bool allowHitStun = true;
 
+    [Header("Anti-Push Physics")]
+    [SerializeField] private bool preventPlayerPush = true;
+    [SerializeField] private float antiPushMass = 250f;
+
     private float damageMultiplier = 1f;
     private bool isInvulnerable;
     private IEnemyAIController aiController;
@@ -53,10 +57,14 @@ public class EnemyHealth : MonoBehaviour
     private bool isHit;
 
     private Coroutine hitCoroutine;
+    private Coroutine dieCoroutine;
 
     private void Awake()
     {
         currentHealth = maxHealth;
+
+        if (preventPlayerPush)
+            ExcludePlayerFromBodyCollisions();
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
@@ -65,6 +73,87 @@ public class EnemyHealth : MonoBehaviour
             enemyAI = GetComponent<EnemyPatrolAI>();
 
         ResolveAIController();
+    }
+
+    private void Start()
+    {
+        if (preventPlayerPush)
+            IgnorePlayerNonTriggerColliders();
+    }
+
+    private void ExcludePlayerFromBodyCollisions()
+    {
+        Rigidbody2D rb = GetComponent<Rigidbody2D>();
+        if (rb != null && rb.bodyType == RigidbodyType2D.Dynamic && rb.gravityScale > 0f)
+            rb.mass = Mathf.Max(rb.mass, antiPushMass);
+
+        int playerLayer = LayerMask.NameToLayer("Player");
+        if (playerLayer < 0)
+            return;
+
+        int playerLayerMask = 1 << playerLayer;
+        Collider2D[] colliders = GetComponentsInChildren<Collider2D>(true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i] == null || colliders[i].isTrigger)
+                continue;
+
+            LayerMask excludedLayers = colliders[i].excludeLayers;
+            excludedLayers.value |= playerLayerMask;
+            colliders[i].excludeLayers = excludedLayers;
+        }
+    }
+
+    private void IgnorePlayerNonTriggerColliders()
+    {
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        if (playerObj == null)
+            return;
+
+        Collider2D[] playerCols = playerObj.GetComponentsInChildren<Collider2D>(true);
+        Collider2D[] enemyCols = GetComponentsInChildren<Collider2D>(true);
+
+        for (int e = 0; e < enemyCols.Length; e++)
+        {
+            if (enemyCols[e] == null || enemyCols[e].isTrigger)
+                continue;
+
+            for (int p = 0; p < playerCols.Length; p++)
+            {
+                if (playerCols[p] == null || playerCols[p].isTrigger)
+                    continue;
+
+                Physics2D.IgnoreCollision(enemyCols[e], playerCols[p], true);
+            }
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (isDead)
+        {
+            if (destroyOnDie)
+                dieCoroutine = StartCoroutine(DieRoutine());
+            return;
+        }
+
+        if (isHit)
+            hitCoroutine = StartCoroutine(HitRoutine());
+    }
+
+    private void OnDisable()
+    {
+        if (hitCoroutine != null)
+        {
+            StopCoroutine(hitCoroutine);
+            hitCoroutine = null;
+        }
+
+        if (dieCoroutine != null)
+        {
+            StopCoroutine(dieCoroutine);
+            dieCoroutine = null;
+        }
     }
 
     public void Configure(int newMaxHealth, float newHitDuration, float newDieDuration, bool newDestroyOnDie = true, bool newAllowHitStun = true)
@@ -84,6 +173,7 @@ public class EnemyHealth : MonoBehaviour
         isDead = false;
         isHit = false;
         hitCoroutine = null;
+        dieCoroutine = null;
         currentHealth = maxHealth;
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
     }
@@ -206,7 +296,7 @@ public class EnemyHealth : MonoBehaviour
         }
 
         OnDied?.Invoke();
-        StartCoroutine(DieRoutine());
+        dieCoroutine = StartCoroutine(DieRoutine());
     }
 
     private IEnumerator DieRoutine()

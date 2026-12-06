@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class SegmentGenerator : MonoBehaviour
 {
@@ -27,14 +28,99 @@ public class SegmentGenerator : MonoBehaviour
         new List<MapSegment>();
 
     private Transform currentExitPoint;
+    private static SegmentGenerator preservedInstance;
+    private bool isDuplicate;
+
+    private void Awake()
+    {
+        if (preservedInstance != null && preservedInstance != this)
+        {
+            isDuplicate = true;
+            Destroy(gameObject);
+        }
+    }
 
     private void Start()
     {
+        if (isDuplicate || (preservedInstance != null && preservedInstance != this))
+            return;
+
         GenerateMap();
+    }
+
+    public void PreserveForPuzzle()
+    {
+        if (transform.parent != null)
+            transform.SetParent(null, true);
+
+        preservedInstance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
+    public void SetPreservedMapActive(bool active)
+    {
+        if (gameObject.activeSelf != active)
+            gameObject.SetActive(active);
+    }
+
+    public void RestoreAfterPuzzle(Scene returnScene, Vector3 playerPosition, bool restorePlayerPosition)
+    {
+        SetPreservedMapActive(true);
+
+        if (gameObject.scene != returnScene)
+            SceneManager.MoveGameObjectToScene(gameObject, returnScene);
+
+        preservedInstance = null;
+
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null)
+        {
+            player = playerObject.transform;
+            playerRb = playerObject.GetComponent<Rigidbody2D>();
+
+            if (restorePlayerPosition)
+            {
+                PlayerKnightController playerController = playerObject.GetComponent<PlayerKnightController>();
+                if (playerController != null)
+                {
+                    playerController.TeleportToSafePosition(playerPosition);
+                }
+                else
+                {
+                    player.position = playerPosition;
+                    if (playerRb != null)
+                    {
+                        playerRb.position = (Vector2)playerPosition;
+                        playerRb.linearVelocity = Vector2.zero;
+                        playerRb.angularVelocity = 0f;
+                    }
+                }
+            }
+        }
+
+        cameraFollow = Camera.main != null ? Camera.main.GetComponent<CameraFollow>() : null;
+        if (cameraFollow != null)
+        {
+            cameraFollow.SetTarget(player);
+            if (spawnedSegments.Count >= 2)
+                ConfigureCameraBounds(spawnedSegments[0], spawnedSegments[spawnedSegments.Count - 1]);
+        }
+
+        PuzzlePortal[] puzzlePortals = GetComponentsInChildren<PuzzlePortal>(true);
+        for (int i = 0; i < puzzlePortals.Length; i++)
+        {
+            if (puzzlePortals[i] != null)
+                puzzlePortals[i].ResetAfterPuzzleReturn();
+        }
+
+        Physics2D.SyncTransforms();
     }
 
     private void Update()
     {
+        if (isDuplicate)
+            return;
+
         if (allowRegenerateWithR && Input.GetKeyDown(KeyCode.R))
         {
             GenerateMap();
@@ -43,6 +129,9 @@ public class SegmentGenerator : MonoBehaviour
 
     public void GenerateMap()
     {
+        if (isDuplicate)
+            return;
+
         ClearMap();
 
         if (!ValidateSegments())
@@ -62,6 +151,7 @@ public class SegmentGenerator : MonoBehaviour
         );
 
         spawnedSegments.Add(start);
+        RefreshSegmentEnemyAnchors(start);
 
         currentExitPoint = start.exitPoint;
 
@@ -244,9 +334,25 @@ public class SegmentGenerator : MonoBehaviour
 
         // Dịch chuyển segment
         segment.transform.position += offset;
+        Physics2D.SyncTransforms();
+
+        // Cập nhật lại neo tuần tra cho toàn bộ Enemy sau khi segment đã được dời tới vị trí mới
+        RefreshSegmentEnemyAnchors(segment);
 
         // Cập nhật ExitPoint mới
         currentExitPoint = segment.exitPoint;
+    }
+
+    private static void RefreshSegmentEnemyAnchors(MapSegment segment)
+    {
+        if (segment == null)
+            return;
+
+        IEnemyAIController[] enemies = segment.GetComponentsInChildren<IEnemyAIController>(true);
+        for (int i = 0; i < enemies.Length; i++)
+        {
+            enemies[i]?.RefreshSpawnAnchor();
+        }
     }
 
     // =========================================
@@ -423,5 +529,11 @@ public class SegmentGenerator : MonoBehaviour
         spawnedSegments.Clear();
 
         currentExitPoint = null;
+    }
+
+    private void OnDestroy()
+    {
+        if (preservedInstance == this)
+            preservedInstance = null;
     }
 }

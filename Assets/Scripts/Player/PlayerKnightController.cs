@@ -149,6 +149,10 @@ public class PlayerKnightController : MonoBehaviour
 
     private void Awake()
     {
+        int playerLayer = LayerMask.NameToLayer("Player");
+        if (playerLayer >= 0)
+            gameObject.layer = playerLayer;
+
         rb = GetComponent<Rigidbody2D>();
 
         // Nếu chưa kéo Animator vào Inspector,
@@ -161,6 +165,9 @@ public class PlayerKnightController : MonoBehaviour
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         bodyCollider = GetComponent<CapsuleCollider2D>();
         chargedSkill = GetComponent<PlayerChargedRangedSkill>();
+
+        if (enemyLayer.value == 0)
+            enemyLayer = LayerMask.GetMask("Enemy");
 
         if (spriteRenderer != null)
         {
@@ -675,6 +682,15 @@ public class PlayerKnightController : MonoBehaviour
         if (animator == null)
             return;
 
+        if (chargedSkill != null)
+            chargedSkill.CancelCharge();
+
+        isAttacking = false;
+        comboRequested = false;
+        attackHitDone = false;
+        suppressNextMeleeHit = false;
+        animator.ResetTrigger("Attack");
+        animator.ResetTrigger("Attack2");
         isHit = true;
 
         rb.linearVelocity = new Vector2(

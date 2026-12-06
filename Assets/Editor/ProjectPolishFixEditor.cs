@@ -25,16 +25,19 @@ public static class ProjectPolishFixEditor
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
 
-        // 1. Rebuild/Sync Golem Sprite Pivot (0.49, 0.30), Clips, Golem_Boss.prefab (scale 7x + hitboxes), Projectile & Laser
+        // 1. Restore/Sync Player Crouch, Enemy_fly, Enemy_Bat, and Golem (controllers, clips, pivot, 7x scale, 3.10x3.20 BoxCollider2D)
+        MonsterAndArenaSetupEditor.SetupPlayerCrouchAnimations();
+        MonsterAndArenaSetupEditor.BuildEnemyFlyAssetsAndPrefab();
+        MonsterAndArenaSetupEditor.BuildEnemyBatAssetsAndPrefab();
         MonsterAndArenaSetupEditor.BuildGolemBossAssetsAndPrefab();
 
-        // 2. Assign zero-friction PhysicsMaterial2D to Player.prefab to prevent getting stuck on tile/segment seams
-        SetupPlayerNoStickMaterial();
+        // 2. Assign zero-friction PhysicsMaterial2D & Layer=6 (Player) to Player.prefab; Layer=7 & Anti-Push mass to Mushroom
+        SetupPlayerAndEnemyPhysics();
 
         // 3. Audit & Fix all Segment prefabs (PitHazardRespawn in Seg01, OneWay pillars in Seg02/04/05, Trap 15 dmg + floor in Seg04, seams in Seg07/End)
         FixAllSegmentPrefabs();
 
-        // 4. Non-destructively update GolemArena.unity: One-Way Platforms & revert stale Visual offset override on Golem_Boss
+        // 4. Non-destructively update GolemArena.unity: One-Way Platforms, EntryPortal_ArrivalOnly visual hide wiring, CoinManager, & Golem sync
         FixGolemArenaInPlace();
 
         // 5. Ensure Map1.unity CameraFollow has useBounds=true & clean baseline Y bounds
@@ -42,10 +45,10 @@ public static class ProjectPolishFixEditor
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log("[ProjectPolishFixEditor] Applied ALL bugfixes: One-Way platforms, Segment_01 Pit & Camera Clamp, Segment_04 Trap (15 HP), Segment seams, Player Crouch/Material, and Golem 7x scale/offset/Shield sync!");
+        Debug.Log("[ProjectPolishFixEditor] Restored all Controllers & Prefabs, synced Golem 7x BoxCollider2D, enabled Anti-Push, wired EntryPortal_ArrivalOnly auto-hide, verified Segment_End Gate -> GolemArena, and fixed all Segments!");
     }
 
-    private static void SetupPlayerNoStickMaterial()
+    private static void SetupPlayerAndEnemyPhysics()
     {
         if (!AssetDatabase.IsValidFolder("Assets/Physics"))
             AssetDatabase.CreateFolder("Assets", "Physics");
@@ -61,9 +64,15 @@ public static class ProjectPolishFixEditor
         noStick.bounciness = 0f;
         EditorUtility.SetDirty(noStick);
 
+        int playerLayer = LayerMask.NameToLayer("Player");
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+
         GameObject playerRoot = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
         if (playerRoot != null)
         {
+            if (playerLayer >= 0)
+                playerRoot.layer = playerLayer;
+
             CapsuleCollider2D col = playerRoot.GetComponent<CapsuleCollider2D>();
             if (col != null)
             {
@@ -72,6 +81,22 @@ public static class ProjectPolishFixEditor
             }
             PrefabUtility.SaveAsPrefabAsset(playerRoot, PlayerPrefabPath);
             PrefabUtility.UnloadPrefabContents(playerRoot);
+        }
+
+        const string mushroomPath = "Assets/Prefabs/Enemies/Mushroom-enemy.prefab";
+        if (System.IO.File.Exists(mushroomPath))
+        {
+            GameObject mushRoot = PrefabUtility.LoadPrefabContents(mushroomPath);
+            if (mushRoot != null)
+            {
+                if (enemyLayer >= 0)
+                    mushRoot.layer = enemyLayer;
+                Rigidbody2D mushRb = mushRoot.GetComponent<Rigidbody2D>();
+                if (mushRb != null && mushRb.gravityScale > 0f)
+                    mushRb.mass = Mathf.Max(mushRb.mass, 250f);
+                PrefabUtility.SaveAsPrefabAsset(mushRoot, mushroomPath);
+                PrefabUtility.UnloadPrefabContents(mushRoot);
+            }
         }
     }
 
@@ -326,7 +351,7 @@ public static class ProjectPolishFixEditor
         return changed;
     }
 
-    private static void FixGolemArenaInPlace()
+    public static void FixGolemArenaInPlace()
     {
         if (!System.IO.File.Exists(GolemArenaScenePath))
             return;
@@ -345,11 +370,20 @@ public static class ProjectPolishFixEditor
             }
         }
 
-        // 2. Sync Golem_Boss scene instance Visual transform to prefab cleanly (clears stale position/scale overrides)
+        // 2. Sync Golem_Boss scene instance Visual & BoxCollider2D to prefab cleanly
         GolemBossAI boss = Object.FindFirstObjectByType<GolemBossAI>();
         if (boss != null)
         {
             boss.transform.localScale = Vector3.one;
+            BoxCollider2D bossCol = boss.GetComponent<BoxCollider2D>();
+            if (bossCol != null)
+            {
+                if (PrefabUtility.IsPartOfPrefabInstance(bossCol))
+                    PrefabUtility.RevertObjectOverride(bossCol, InteractionMode.AutomatedAction);
+                bossCol.size = new Vector2(3.10f, 3.20f);
+                bossCol.offset = new Vector2(0f, 1.60f);
+            }
+
             Transform visual = boss.transform.Find("Visual");
             if (visual != null)
             {
@@ -362,6 +396,25 @@ public static class ProjectPolishFixEditor
             // Ensure Golem's feet rest on ArenaFloor top (-0.96)
             Vector3 p = boss.transform.position;
             boss.transform.position = new Vector3(p.x, -0.96f, p.z);
+        }
+
+        // 3. Ensure CoinManager exists so coins transferred via Segment_End Gate display cleanly
+        if (Object.FindFirstObjectByType<CoinManager>() == null)
+        {
+            GameObject coinObj = new GameObject("CoinManager");
+            coinObj.AddComponent<CoinManager>();
+        }
+
+        // 4. Wire EntryPortal_ArrivalOnly auto-hide onto GolemArenaManager
+        GameObject entryPortal = GameObject.Find("EntryPortal_ArrivalOnly");
+        GolemArenaManager arenaMgr = Object.FindFirstObjectByType<GolemArenaManager>();
+        if (arenaMgr != null)
+        {
+            SerializedObject mgrSO = new SerializedObject(arenaMgr);
+            if (entryPortal != null)
+                mgrSO.FindProperty("entryPortalObject").objectReferenceValue = entryPortal;
+            mgrSO.FindProperty("hideEntryPortalVisualOnEnter").boolValue = true;
+            mgrSO.ApplyModifiedPropertiesWithoutUndo();
         }
 
         EditorSceneManager.SaveScene(scene, GolemArenaScenePath);

@@ -46,7 +46,7 @@ GameObject:
   - component: {fileID: 4148878597884330629}
   - component: {fileID: 4251123830346182496}
   - component: {fileID: 9100001001001001001}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Player
   m_TagString: Player
   m_Icon: {fileID: 0}
@@ -181,7 +181,7 @@ MonoBehaviour:
   attackDamage: 25
   enemyLayer:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 128
   rollSpeed: 8
   crouchMoveSpeed: 2.6
   crouchHeightRatio: 0.56

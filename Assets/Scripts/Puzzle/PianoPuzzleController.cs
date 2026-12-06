@@ -56,6 +56,7 @@ public class PianoPuzzleController : MonoBehaviour
 
         CleanupLegacyObstaclesAndFlattenKeys();
         DiscoverAndInitKeys();
+        NeonAbyssMirrorRoom.EnsureForCurrentScene(-0.96f);
         BuildUI();
     }
 

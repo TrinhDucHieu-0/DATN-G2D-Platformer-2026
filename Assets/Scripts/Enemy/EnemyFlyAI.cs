@@ -91,13 +91,20 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
 
         rb.gravityScale = 0f;
         rb.freezeRotation = true;
-        spawnPosition = transform.position;
     }
 
     private void Start()
     {
+        RefreshSpawnAnchor();
         ResolvePlayer();
         EnterState(FlyState.Patrol);
+    }
+
+    public void RefreshSpawnAnchor()
+    {
+        spawnPosition = transform.position;
+        if (rb != null)
+            rb.linearVelocity = Vector2.zero;
     }
 
     private void Update()

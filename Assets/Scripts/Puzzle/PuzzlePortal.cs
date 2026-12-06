@@ -27,28 +27,39 @@ public class PuzzlePortal : MonoBehaviour
     [SerializeField] private string portalTitle = "CỔNG PUZZLE\n(Ngẫu nhiên)";
     [SerializeField] private Color portalTint = new Color(0.75f, 0.45f, 1f, 1f);
 
+    private static readonly Color completedPortalTint = new Color(0.35f, 0.35f, 0.4f, 1f);
+    private const string completedPortalTitle = "PUZZLE ĐÃ HOÀN THÀNH\n(CỔNG ĐÃ ĐÓNG)";
+
     private bool isPlayerInside;
     private bool isTeleporting;
+    private bool isCompleted;
     private float spawnCooldownUntil;
     private TextMesh floatingLabel;
+    private Collider2D portalCollider;
+    private SpriteRenderer portalRenderer;
+
+    public bool IsCompleted => isCompleted;
 
     private void Awake()
     {
-        Collider2D col = GetComponent<Collider2D>();
-        if (col != null)
-            col.isTrigger = true;
+        portalCollider = GetComponent<Collider2D>();
+        if (portalCollider != null)
+            portalCollider.isTrigger = true;
 
-        SpriteRenderer sr = GetComponent<SpriteRenderer>();
-        if (sr != null)
-            sr.color = portalTint;
+        portalRenderer = GetComponent<SpriteRenderer>();
+        if (portalRenderer != null)
+            portalRenderer.color = portalTint;
 
         spawnCooldownUntil = Time.time + 1.2f;
         CreateFloatingLabel();
+
+        if (isCompleted)
+            ApplyCompletedState();
     }
 
     private void Update()
     {
-        if (!requireInteractKey || !isPlayerInside || isTeleporting)
+        if (isCompleted || !requireInteractKey || !isPlayerInside || isTeleporting)
             return;
 
         if (Input.GetKeyDown(interactKey))
@@ -59,7 +70,7 @@ public class PuzzlePortal : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (!other.CompareTag("Player"))
+        if (isCompleted || !other.CompareTag("Player"))
             return;
 
         isPlayerInside = true;
@@ -79,7 +90,7 @@ public class PuzzlePortal : MonoBehaviour
 
     private void OnTriggerExit2D(Collider2D other)
     {
-        if (!other.CompareTag("Player"))
+        if (isCompleted || !other.CompareTag("Player"))
             return;
 
         isPlayerInside = false;
@@ -88,6 +99,9 @@ public class PuzzlePortal : MonoBehaviour
 
     private void BeginTeleport()
     {
+        if (isCompleted || isTeleporting)
+            return;
+
         if (puzzleSceneNames == null || puzzleSceneNames.Length == 0)
         {
             Debug.LogError("PuzzlePortal: Chưa cấu hình danh sách Puzzle Scenes!", this);
@@ -98,17 +112,17 @@ public class PuzzlePortal : MonoBehaviour
 
         PuzzleSessionManager session = PuzzleSessionManager.GetOrCreate();
         string currentScene = SceneManager.GetActiveScene().name;
-        bool hasSegmentGenerator = FindFirstObjectByType<SegmentGenerator>() != null;
+        SegmentGenerator segmentGenerator = FindFirstObjectByType<SegmentGenerator>();
 
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         Vector3 returnPos = playerObj != null ? playerObj.transform.position : transform.position;
-        // Offset slightly left so static scenes don't re-trigger immediately upon return
+        // Offset slightly left to avoid re-triggering immediately upon return
         returnPos += Vector3.left * 2f;
 
-        session.SaveStateBeforeTransition(currentScene, returnPos, !hasSegmentGenerator);
+        session.SaveStateBeforeTransition(currentScene, returnPos, playerObj != null);
 
         string targetPuzzle = PickRandomPuzzleScene(session.LastPuzzleScene);
-        session.RecordEnteredPuzzle(targetPuzzle);
+        session.RecordEnteredPuzzle(targetPuzzle, this);
 
         string displayName = GetFriendlyPuzzleName(targetPuzzle);
         PuzzleToastBanner.Show($"Đang dịch chuyển tới: {displayName}", new Color(0.82f, 0.65f, 1f), 2f);
@@ -120,7 +134,66 @@ public class PuzzlePortal : MonoBehaviour
                 controller.SetControlLocked(true);
         }
 
-        StartCoroutine(LoadPuzzleRoutine(targetPuzzle));
+        StartCoroutine(LoadPuzzleRoutine(targetPuzzle, segmentGenerator, session));
+    }
+
+    public void ResetAfterPuzzleReturn()
+    {
+        isTeleporting = false;
+        isPlayerInside = false;
+        spawnCooldownUntil = Time.time + 1.2f;
+
+        if (isCompleted)
+            ApplyCompletedState();
+        else
+            ApplyOpenState();
+    }
+
+    public void MarkCompleted()
+    {
+        isCompleted = true;
+        isTeleporting = false;
+        isPlayerInside = false;
+        ApplyCompletedState();
+    }
+
+    private void ApplyCompletedState()
+    {
+        if (portalCollider == null)
+            portalCollider = GetComponent<Collider2D>();
+        if (portalCollider != null)
+            portalCollider.enabled = false;
+
+        if (portalRenderer == null)
+            portalRenderer = GetComponent<SpriteRenderer>();
+        if (portalRenderer != null)
+            portalRenderer.color = completedPortalTint;
+
+        if (floatingLabel != null)
+            floatingLabel.color = completedPortalTint;
+
+        UpdateLabelText(completedPortalTitle);
+    }
+
+    private void ApplyOpenState()
+    {
+        if (portalCollider == null)
+            portalCollider = GetComponent<Collider2D>();
+        if (portalCollider != null)
+        {
+            portalCollider.enabled = true;
+            portalCollider.isTrigger = true;
+        }
+
+        if (portalRenderer == null)
+            portalRenderer = GetComponent<SpriteRenderer>();
+        if (portalRenderer != null)
+            portalRenderer.color = portalTint;
+
+        if (floatingLabel != null)
+            floatingLabel.color = new Color(0.9f, 0.78f, 1f, 1f);
+
+        UpdateLabelText(portalTitle);
     }
 
     private string PickRandomPuzzleScene(string lastPuzzleScene)
@@ -154,9 +227,13 @@ public class PuzzlePortal : MonoBehaviour
         return puzzleSceneNames[Random.Range(0, puzzleSceneNames.Length)];
     }
 
-    private IEnumerator LoadPuzzleRoutine(string sceneName)
+    private IEnumerator LoadPuzzleRoutine(string sceneName, SegmentGenerator segmentGenerator, PuzzleSessionManager session)
     {
         yield return new WaitForSeconds(loadDelay);
+
+        if (segmentGenerator != null)
+            session.PreserveGeneratedMap(segmentGenerator);
+
         SceneManager.LoadScene(sceneName);
     }
 

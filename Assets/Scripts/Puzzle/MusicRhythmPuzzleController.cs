@@ -85,6 +85,7 @@ public class MusicRhythmPuzzleController : MonoBehaviour
         errorClip = PuzzleAudioSynth.CreateErrorTone(0.18f, 0.16f);
         successClip = PuzzleAudioSynth.CreateSuccessFanfare(0.24f);
 
+        NeonAbyssMirrorRoom.EnsureForCurrentScene(-0.96f);
         BuildUI();
     }
 

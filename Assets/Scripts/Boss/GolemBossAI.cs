@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(EnemyHealth))]
-public class GolemBossAI : MonoBehaviour, IEnemyAIController
+public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
 {
     public enum BossState
     {
@@ -667,6 +667,12 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController
             return;
 
         EnterState(BossState.Die);
+    }
+
+    public void RefreshSpawnAnchor()
+    {
+        if (rb != null)
+            rb.linearVelocity = Vector2.zero;
     }
 
     private void StopHorizontalMove()

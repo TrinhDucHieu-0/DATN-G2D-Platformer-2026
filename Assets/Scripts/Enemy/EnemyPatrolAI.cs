@@ -46,33 +46,50 @@ public class EnemyPatrolAI : MonoBehaviour, IEnemyAIController
     {
         rb = GetComponent<Rigidbody2D>();
 
+        if (playerLayer.value == 0)
+            playerLayer = LayerMask.GetMask("Player");
+
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
 
         if (spriteRenderer == null)
             spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-
-        startPosition = transform.position;
     }
 
     private void Start()
     {
-        if (player == null)
-        {
-            GameObject playerObject =
-                GameObject.FindGameObjectWithTag("Player");
-
-            if (playerObject != null)
-                player = playerObject.transform;
-        }
+        RefreshSpawnAnchor();
+        ResolvePlayer();
 
         if (attackPoint == null)
             Debug.LogWarning(name + ": Chưa gán AttackPoint!");
     }
 
+    public void RefreshSpawnAnchor()
+    {
+        startPosition = transform.position;
+        if (rb != null)
+            rb.linearVelocity = Vector2.zero;
+    }
+
+    private void ResolvePlayer()
+    {
+        if (player != null)
+            return;
+
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null)
+            player = playerObject.transform;
+    }
+
     private void Update()
     {
-        if (isDead || isHit || isAttacking)
+        if (isDead)
+            return;
+
+        ResolvePlayer();
+
+        if (isHit || isAttacking)
             return;
 
         if (player == null)

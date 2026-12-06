@@ -171,7 +171,7 @@ GameObject:
   - component: {fileID: 3868111007262515149}
   - component: {fileID: 4840540679444678794}
   - component: {fileID: 4655252979170864962}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: Mushroom-enemy
   m_TagString: Untagged
   m_Icon: {fileID: 0}

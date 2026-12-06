@@ -22,6 +22,9 @@ public class PuzzleSessionManager : MonoBehaviour
     public bool HasSyncedHealth { get; private set; }
 
     private readonly HashSet<string> completedPuzzles = new HashSet<string>();
+    private SegmentGenerator preservedSegmentGenerator;
+    private PuzzlePortal activePuzzlePortal;
+    private string activePuzzleId = string.Empty;
 
     public static PuzzleSessionManager GetOrCreate()
     {
@@ -59,6 +62,15 @@ public class PuzzleSessionManager : MonoBehaviour
         }
     }
 
+    public void PreserveGeneratedMap(SegmentGenerator segmentGenerator)
+    {
+        if (segmentGenerator == null)
+            return;
+
+        preservedSegmentGenerator = segmentGenerator;
+        segmentGenerator.PreserveForPuzzle();
+    }
+
     public void SaveStateBeforeTransition(string returnScene, Vector3 returnPos, bool savePosition)
     {
         if (!string.IsNullOrEmpty(returnScene))
@@ -81,15 +93,26 @@ public class PuzzleSessionManager : MonoBehaviour
         }
     }
 
-    public void RecordEnteredPuzzle(string puzzleSceneName)
+    public void RecordEnteredPuzzle(string puzzleSceneName, PuzzlePortal sourcePortal = null)
     {
         LastPuzzleScene = puzzleSceneName;
+        activePuzzlePortal = sourcePortal;
+        activePuzzleId = GetPuzzleIdForScene(puzzleSceneName);
     }
 
     public void MarkPuzzleCompleted(string puzzleId)
     {
-        if (!string.IsNullOrEmpty(puzzleId))
-            completedPuzzles.Add(puzzleId);
+        if (string.IsNullOrEmpty(puzzleId))
+            return;
+
+        completedPuzzles.Add(puzzleId);
+
+        if (activePuzzlePortal == null || activePuzzleId != puzzleId)
+            return;
+
+        activePuzzlePortal.MarkCompleted();
+        activePuzzlePortal = null;
+        activePuzzleId = string.Empty;
     }
 
     public bool IsPuzzleCompleted(string puzzleId)
@@ -146,22 +169,47 @@ public class PuzzleSessionManager : MonoBehaviour
             }
         }
 
-        if (HasReturnPosition && scene.name == ReturnSceneName)
+        if (preservedSegmentGenerator != null)
+        {
+            if (scene.name == ReturnSceneName)
+            {
+                SegmentGenerator generator = preservedSegmentGenerator;
+                preservedSegmentGenerator = null;
+                generator.RestoreAfterPuzzle(scene, ReturnPosition, HasReturnPosition);
+                HasReturnPosition = false;
+            }
+            else
+            {
+                preservedSegmentGenerator.SetPreservedMapActive(false);
+            }
+        }
+        else if (HasReturnPosition && scene.name == ReturnSceneName)
         {
             HasReturnPosition = false;
             PlayerKnightController player = FindFirstObjectByType<PlayerKnightController>();
             if (player != null)
             {
-                player.transform.position = ReturnPosition;
-                Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
-                if (rb != null)
-                {
-                    rb.position = ReturnPosition;
-                    rb.linearVelocity = Vector2.zero;
-                }
+                player.TeleportToSafePosition(ReturnPosition);
                 Physics2D.SyncTransforms();
             }
         }
+
+        if (scene.name == ReturnSceneName)
+        {
+            activePuzzlePortal = null;
+            activePuzzleId = string.Empty;
+        }
+    }
+
+    private static string GetPuzzleIdForScene(string sceneName)
+    {
+        return sceneName switch
+        {
+            "Puzzle_Fishing" => "PZ-01",
+            "Puzzle_Piano" => "PZ-02",
+            "Puzzle_Music" => "PZ-03",
+            _ => string.Empty
+        };
     }
 
     private static PlayerHealth FindPlayerHealth()

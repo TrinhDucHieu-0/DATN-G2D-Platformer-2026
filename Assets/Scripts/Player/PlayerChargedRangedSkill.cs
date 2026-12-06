@@ -423,6 +423,11 @@ public class PlayerChargedRangedSkill : MonoBehaviour
             controller.SetChargingState(false);
     }
 
+    public void CancelCharge()
+    {
+        CancelChargeIfActive();
+    }
+
     private void CreateOverheadChargeBar()
     {
         chargeBarRoot = new GameObject("ChargeBarHUD");
