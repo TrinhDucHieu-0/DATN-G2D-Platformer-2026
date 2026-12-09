@@ -57,6 +57,7 @@
     <Compile Include="Assets\Scripts\Puzzle\PuzzleRewardItem.cs" />
     <Compile Include="Assets\Scripts\Boss\GolemArenaManager.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyHealth.cs" />
+    <Compile Include="Assets\Scripts\SkillTree\SkillTreeManager.cs" />
     <Compile Include="Assets\Scripts\Boss\GolemArmProjectile.cs" />
     <Compile Include="Assets\Scripts\Puzzle\FishingPuzzleController.cs" />
     <Compile Include="Assets\Scripts\Map script\PitHazardRespawn.cs" />
@@ -85,15 +86,18 @@
     <Compile Include="Assets\Scripts\Puzzle\PuzzleReturnPortal.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyAnimationEvent.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyBatAI.cs" />
+    <Compile Include="Assets\Scripts\Player\WhiteCrescentVfxLibrary.cs" />
     <Compile Include="Assets\Scripts\Puzzle\PuzzleUIFactory.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerHealth.cs" />
     <Compile Include="Assets\Scripts\Puzzle\NeonAbyssMirrorRoom.cs" />
     <Compile Include="Assets\Scripts\Boss\GolemBossAI.cs" />
     <Compile Include="Assets\Scripts\Puzzle\PuzzlePortal.cs" />
+    <Compile Include="Assets\Scripts\SkillTree\SkillTreeNpc.cs" />
     <Compile Include="Assets\Scripts\Puzzle\MusicRhythmPuzzleController.cs" />
     <Compile Include="Assets\Scripts\CameraFollow.cs" />
     <Compile Include="Assets\Scripts\SpawnMarker.cs" />
     <Compile Include="Assets\Scripts\Puzzle\PianoPuzzleController.cs" />
+    <Compile Include="Assets\Scripts\SkillTree\SkillTreeNodeInteractable.cs" />
     <Compile Include="Assets\Scripts\Player\VfxSpritePlayer.cs" />
     <Compile Include="Assets\Scripts\ParallaxLayer.cs" />
   </ItemGroup>

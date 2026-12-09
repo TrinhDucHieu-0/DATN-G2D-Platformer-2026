@@ -11,6 +11,7 @@ public class EnemyPatrolAI : MonoBehaviour, IEnemyAIController
     [Header("Player Detection")]
     [SerializeField] private Transform player;
     [SerializeField] private float detectionRange = 5f;
+    [SerializeField] private float maxChaseExtraDistance = 6f;
     [SerializeField] private float chaseSpeed = 3f;
 
     [Header("Attack")]
@@ -102,8 +103,10 @@ public class EnemyPatrolAI : MonoBehaviour, IEnemyAIController
             transform.position,
             player.position
         );
+        float horizontalOffsetFromHome = Mathf.Abs(transform.position.x - startPosition.x);
+        float maxLeash = patrolDistance + maxChaseExtraDistance;
 
-        if (distance <= detectionRange)
+        if (distance <= detectionRange && horizontalOffsetFromHome <= maxLeash)
             ChasePlayer();
         else
             Patrol();

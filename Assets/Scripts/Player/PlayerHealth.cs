@@ -5,7 +5,10 @@ public class PlayerHealth : MonoBehaviour
 {
     [Header("Health")]
     [SerializeField] private int maxHealth = 100;
+    [SerializeField] private bool returnToSkillTreeOnDeath = true;
+    [SerializeField] private float deathReturnDelay = 1.6f;
 
+    private int baseMaxHealth;
     private int currentHealth;
     private bool isDead;
     private float invulnerableUntil;
@@ -25,10 +28,29 @@ public class PlayerHealth : MonoBehaviour
 
     private void Awake()
     {
+        baseMaxHealth = maxHealth;
         currentHealth = maxHealth;
 
         playerController =
             GetComponent<PlayerKnightController>();
+    }
+
+    public void ApplySkillTreeMaxHpBonus(int bonusMaxHp)
+    {
+        if (baseMaxHealth <= 0)
+            baseMaxHealth = maxHealth;
+
+        int previousMax = maxHealth;
+        int newMax = Mathf.Max(1, baseMaxHealth + Mathf.Max(0, bonusMaxHp));
+        maxHealth = newMax;
+
+        if (!isDead)
+        {
+            if (newMax > previousMax)
+                currentHealth = Mathf.Min(currentHealth + (newMax - previousMax), maxHealth);
+            else
+                currentHealth = Mathf.Clamp(currentHealth, 1, maxHealth);
+        }
     }
 
     public void TakeDamage(int damage)
@@ -73,6 +95,11 @@ public class PlayerHealth : MonoBehaviour
         if (playerController != null)
         {
             playerController.Die();
+        }
+
+        if (returnToSkillTreeOnDeath)
+        {
+            SkillTreeManager.GetOrCreate().TriggerDefeatReturnToHub(deathReturnDelay);
         }
     }
 

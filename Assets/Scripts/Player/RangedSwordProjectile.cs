@@ -24,6 +24,11 @@ public class RangedSwordProjectile : MonoBehaviour
     private bool hasImpacted;
     private readonly HashSet<EnemyHealth> hitEnemies = new HashSet<EnemyHealth>();
 
+    private SpriteRenderer mainSr;
+    private Color baseTint = Color.white;
+    private float nextTrailTime;
+    private const float TrailSpawnInterval = 0.028f;
+
     public void Launch(
         int facingDir,
         float moveSpeed,
@@ -57,11 +62,15 @@ public class RangedSwordProjectile : MonoBehaviour
 
         BoxCollider2D col = GetComponent<BoxCollider2D>();
         col.isTrigger = true;
-        col.size = new Vector2(1.1f, 0.85f);
+        col.size = new Vector2(0.85f, 1.45f);
 
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         if (sr == null)
             sr = gameObject.AddComponent<SpriteRenderer>();
+        sr.enabled = true;
+        mainSr = sr;
+        baseTint = tint;
+        nextTrailTime = Time.time + TrailSpawnInterval;
 
         if (flightVfx != null && flightVfx.Length > 0)
         {
@@ -92,10 +101,46 @@ public class RangedSwordProjectile : MonoBehaviour
 
     private void Update()
     {
-        if (Vector3.Distance(startPosition, transform.position) >= maxDistance)
+        float traveled = Vector3.Distance(startPosition, transform.position);
+        if (traveled >= maxDistance)
         {
             Destroy(gameObject);
+            return;
         }
+
+        if (mainSr != null && maxDistance > 0.1f)
+        {
+            float fadeStart = maxDistance * 0.84f;
+            float alphaMul = traveled > fadeStart
+                ? Mathf.Clamp01(1f - (traveled - fadeStart) / Mathf.Max(0.05f, maxDistance - fadeStart))
+                : 1f;
+            Color c = baseTint;
+            c.a *= alphaMul;
+            mainSr.color = c;
+        }
+
+        if (Time.time >= nextTrailTime && mainSr != null && mainSr.sprite != null && traveled < maxDistance * 0.92f)
+        {
+            nextTrailTime = Time.time + TrailSpawnInterval;
+            SpawnTrailEcho(mainSr);
+        }
+    }
+
+    private void SpawnTrailEcho(SpriteRenderer src)
+    {
+        GameObject ghost = new GameObject("CrescentTrailEcho");
+        ghost.transform.position = transform.position - Vector3.right * (direction * 0.12f);
+        ghost.transform.localScale = transform.localScale * 0.97f;
+
+        SpriteRenderer gsr = ghost.AddComponent<SpriteRenderer>();
+        gsr.sprite = src.sprite;
+        gsr.flipX = src.flipX;
+        gsr.sortingLayerID = src.sortingLayerID;
+        gsr.sortingOrder = src.sortingOrder - 2;
+        gsr.color = new Color(0.45f, 0.85f, 1f, 0.30f * (src.color.a));
+
+        CrescentTrailFade fader = ghost.AddComponent<CrescentTrailFade>();
+        fader.Initialize(gsr, direction, 0.15f);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -124,12 +169,20 @@ public class RangedSwordProjectile : MonoBehaviour
             return;
         }
 
-        // Stop on solid ground/wall
-        if (!other.isTrigger && ((1 << other.gameObject.layer) & groundMask) != 0)
+        // Stop only on solid walls/obstacles blocking the projectile center path (ignore floor below or one-way platforms)
+        if (!other.isTrigger &&
+            !other.usedByEffector &&
+            other.GetComponent<PlatformEffector2D>() == null &&
+            ((1 << other.gameObject.layer) & groundMask) != 0)
         {
-            hasImpacted = true;
-            SpawnImpactVfx(transform.position);
-            Destroy(gameObject);
+            Bounds b = other.bounds;
+            float cy = transform.position.y;
+            if (b.max.y > cy - 0.15f && b.min.y < cy + 0.45f)
+            {
+                hasImpacted = true;
+                SpawnImpactVfx(transform.position);
+                Destroy(gameObject);
+            }
         }
     }
 
@@ -157,5 +210,47 @@ public class RangedSwordProjectile : MonoBehaviour
             sortingLayerId: layerId,
             sortingOrder: 18
         );
+    }
+
+    private sealed class CrescentTrailFade : MonoBehaviour
+    {
+        private SpriteRenderer sr;
+        private Color initialColor;
+        private Vector3 initialScale;
+        private int dir;
+        private float duration;
+        private float elapsed;
+
+        public void Initialize(SpriteRenderer renderer, int facingDir, float fadeDuration)
+        {
+            sr = renderer;
+            initialColor = renderer.color;
+            initialScale = transform.localScale;
+            dir = facingDir;
+            duration = Mathf.Max(0.05f, fadeDuration);
+        }
+
+        private void Update()
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            if (t >= 1f || sr == null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            // Softly dissolve backward as a lingering sky-blue energy mist
+            transform.position -= Vector3.right * (dir * 1.4f * Time.deltaTime);
+            transform.localScale = new Vector3(
+                initialScale.x * (1f + 0.08f * t),
+                initialScale.y * (1f - 0.12f * t),
+                initialScale.z
+            );
+
+            Color c = initialColor;
+            c.a = initialColor.a * (1f - t) * (1f - t);
+            sr.color = c;
+        }
     }
 }

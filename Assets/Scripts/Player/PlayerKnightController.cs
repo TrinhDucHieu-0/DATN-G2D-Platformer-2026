@@ -16,11 +16,25 @@ public class PlayerKnightController : MonoBehaviour
     [Header("Attack")]
     [SerializeField] private Transform attackPoint;
     [SerializeField] private float attackRadius = 0.7f;
-    [SerializeField] private int attackDamage = 25;
+    [SerializeField] private int attackDamage = 20;
+    [SerializeField] private float singleAttackCooldown = 0.36f;
+    [SerializeField] private float comboRecoveryCooldown = 0.30f;
+    [SerializeField] private float comboDamageMultiplier = 1.35f;
+    [SerializeField] private float airAttackDamageMultiplier = 0.85f;
+    [SerializeField] private float attack1AnimSpeed = 0.80f;
+    [SerializeField] private float crouchAttackDamageMultiplier = 0.75f;
+    [SerializeField] private float crouchAttackCooldown = 0.42f;
+    [SerializeField] private float crouchAttackRadiusMultiplier = 0.88f;
+    [SerializeField] private float crouchAttackPointYOffset = -0.28f;
     [SerializeField] private LayerMask enemyLayer;
 
     [Header("Roll")]
     [SerializeField] private float rollSpeed = 8f;
+    [SerializeField] private float rollBurstMultiplier = 1.22f;
+    [SerializeField] private float rollEndMultiplier = 0.55f;
+    [SerializeField] private float rollDuration = 0.38f;
+    [SerializeField] private float rollCooldown = 0.65f;
+    [SerializeField] private float rollInvulnerableDuration = 0.28f;
 
     [Header("Crouch")]
     [SerializeField] private float crouchMoveSpeed = 2.6f;
@@ -63,8 +77,34 @@ public class PlayerKnightController : MonoBehaviour
 
     private bool comboRequested;
     private bool attackHitDone;
+    private bool isAttack2Active;
+    private bool isCrouchAttacking;
+    private float attackTimer;
+    private float attackBufferTimer;
+    private float nextAttackAllowedTime;
+    private float standingAttackPointY;
+    private float hitTimer;
+    private float rollTimer;
+    private float nextRollAllowedTime;
+    private float rollInvulnerableUntil;
+
+    private const float MaxAttack1Duration = 0.26f;
+    private const float MaxAttack2Duration = 0.42f;
+    private const float MaxCrouchAttackDuration = 0.34f;
+    private const float AttackBufferDuration = 0.16f;
+    private const float MaxHitStateDuration = 0.15f;
 
     private PlayerChargedRangedSkill chargedSkill;
+    private PlayerHealth playerHealth;
+
+    private bool baseStatsCached;
+    private int baseAttackDamage;
+    private float baseMoveSpeed;
+    private float baseJumpForce;
+    private float baseRollCooldown;
+    private float baseRollInvulnerableDuration;
+    private float skillComboBonusMultiplier;
+    private float skillLowHpDamageBonus;
 
     public int FacingDirection => facingDirection;
     public bool IsGrounded => isGrounded;
@@ -77,6 +117,34 @@ public class PlayerKnightController : MonoBehaviour
     public Animator PlayerAnimator => animator;
     public Vector2 LastSafeGroundedPosition => lastSafeGroundedPosition;
     public bool HasSafeGroundedPosition => hasSafeGroundedPosition;
+
+    public void ApplySkillTreeBonuses(
+        int bonusMeleeDamage,
+        float comboBonusMultiplier,
+        float speedMultiplier,
+        float jumpMultiplier,
+        float rollCooldownMultiplier,
+        float bonusRollInvulnDuration,
+        float lowHpDamageBonus)
+    {
+        if (!baseStatsCached)
+        {
+            baseAttackDamage = attackDamage;
+            baseMoveSpeed = moveSpeed;
+            baseJumpForce = jumpForce;
+            baseRollCooldown = rollCooldown;
+            baseRollInvulnerableDuration = rollInvulnerableDuration;
+            baseStatsCached = true;
+        }
+
+        attackDamage = Mathf.Max(1, baseAttackDamage + Mathf.Max(0, bonusMeleeDamage));
+        moveSpeed = baseMoveSpeed * Mathf.Max(0.5f, speedMultiplier);
+        jumpForce = baseJumpForce * Mathf.Max(0.5f, jumpMultiplier);
+        rollCooldown = Mathf.Max(0.15f, baseRollCooldown * Mathf.Max(0.25f, rollCooldownMultiplier));
+        rollInvulnerableDuration = Mathf.Max(0.05f, baseRollInvulnerableDuration + Mathf.Max(0f, bonusRollInvulnDuration));
+        skillComboBonusMultiplier = Mathf.Max(0f, comboBonusMultiplier);
+        skillLowHpDamageBonus = Mathf.Max(0f, lowHpDamageBonus);
+    }
 
     public void TeleportToSafePosition(Vector2 targetPosition)
     {
@@ -120,7 +188,7 @@ public class PlayerKnightController : MonoBehaviour
     public void TriggerMeleeAttackFromSkill()
     {
         suppressNextMeleeHit = false;
-        TryAttack();
+        RequestAttackInput();
     }
 
     public void PlayRangedReleaseSwing()
@@ -129,6 +197,9 @@ public class PlayerKnightController : MonoBehaviour
             return;
 
         isAttacking = true;
+        isAttack2Active = false;
+        attackTimer = 0f;
+        attackBufferTimer = 0f;
         comboRequested = false;
         attackHitDone = true;
         suppressNextMeleeHit = true;
@@ -137,6 +208,7 @@ public class PlayerKnightController : MonoBehaviour
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
 
         animator.speed = 1f;
+        animator.ResetTrigger("Attack");
         animator.ResetTrigger("Attack2");
         animator.Play("Attack", 0, 0.25f);
     }
@@ -162,9 +234,18 @@ public class PlayerKnightController : MonoBehaviour
             animator = GetComponentInChildren<Animator>();
         }
 
+        // Prevent duplicate Animator on Player root from conflicting with child visual Animator
+        if (animator != null && animator.gameObject != gameObject)
+        {
+            Animator rootAnim = GetComponent<Animator>();
+            if (rootAnim != null && rootAnim.enabled)
+                rootAnim.enabled = false;
+        }
+
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         bodyCollider = GetComponent<CapsuleCollider2D>();
         chargedSkill = GetComponent<PlayerChargedRangedSkill>();
+        playerHealth = GetComponent<PlayerHealth>();
 
         if (enemyLayer.value == 0)
             enemyLayer = LayerMask.GetMask("Enemy");
@@ -232,6 +313,8 @@ public class PlayerKnightController : MonoBehaviour
 
         if (attackPoint == null)
             Debug.LogWarning("Chưa gán AttackPoint!", this);
+        else
+            standingAttackPointY = attackPoint.localPosition.y;
     }
 
     private void Update()
@@ -256,6 +339,57 @@ public class PlayerKnightController : MonoBehaviour
         UpdateCrouch();
         UpdateFacingDirection();
 
+        if (isAttacking)
+        {
+            attackTimer += Time.deltaTime;
+            if (!attackHitDone && !suppressNextMeleeHit)
+            {
+                float fallbackHitTime = isCrouchAttacking ? 0.085f : (isAttack2Active ? 0.15f : 0.085f);
+                if (attackTimer >= fallbackHitTime)
+                    AttackHit();
+            }
+
+            float maxDur = isCrouchAttacking ? MaxCrouchAttackDuration : (isAttack2Active ? MaxAttack2Duration : MaxAttack1Duration);
+            if (attackTimer >= maxDur)
+            {
+                if (!isCrouchAttacking && !isAttack2Active && comboRequested)
+                {
+                    AttackAnimationEnd();
+                }
+                else
+                {
+                    if (isAttack2Active)
+                        nextAttackAllowedTime = Mathf.Max(nextAttackAllowedTime, Time.time + comboRecoveryCooldown);
+                    if (animator != null && !isCharging)
+                        animator.speed = 1f;
+                    isAttacking = false;
+                    isAttack2Active = false;
+                    isCrouchAttacking = false;
+                    comboRequested = false;
+                    suppressNextMeleeHit = false;
+                    attackTimer = 0f;
+                    SyncAttackPointHeight(false);
+                }
+            }
+        }
+
+        if (isHit)
+        {
+            hitTimer += Time.deltaTime;
+            if (hitTimer >= MaxHitStateDuration)
+            {
+                isHit = false;
+                hitTimer = 0f;
+            }
+        }
+
+        if (isRolling)
+        {
+            rollTimer += Time.deltaTime;
+            if (rollTimer >= rollDuration + 0.08f)
+                FinishRoll();
+        }
+
         if (Input.GetKeyDown(KeyCode.Space))
         {
             TryJump();
@@ -263,10 +397,7 @@ public class PlayerKnightController : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.J))
         {
-            if (chargedSkill == null || !chargedSkill.HandlesAttackKey)
-            {
-                TryAttack();
-            }
+            RequestAttackInput();
         }
 
         if (Input.GetKeyDown(KeyCode.LeftShift))
@@ -274,16 +405,35 @@ public class PlayerKnightController : MonoBehaviour
             TryRoll();
         }
 
+        if (attackBufferTimer > 0f)
+        {
+            attackBufferTimer -= Time.deltaTime;
+            bool canBufferedCrouchAttack = isGrounded && (isCrouching || WantsCrouchInput());
+            if (!isAttacking && !isRolling && !isHit && Time.time >= nextAttackAllowedTime &&
+                (canBufferedCrouchAttack || !isCrouching || !HasOverheadObstacle()))
+            {
+                StartMeleeAttack();
+            }
+        }
+
         UpdateAnimator();
+    }
+
+    private bool WantsCrouchInput()
+    {
+        return Input.GetKey(KeyCode.S) ||
+               Input.GetKey(KeyCode.DownArrow) ||
+               Input.GetKey(KeyCode.LeftControl);
     }
 
     private void UpdateCrouch()
     {
-        bool wantsCrouch = Input.GetKey(KeyCode.S) ||
-                           Input.GetKey(KeyCode.DownArrow) ||
-                           Input.GetKey(KeyCode.LeftControl);
+        bool wantsCrouch = WantsCrouchInput();
 
-        if (!isGrounded || isRolling || isAttacking || isHit)
+        if (isRolling || isCrouchAttacking)
+            return;
+
+        if (!isGrounded || isAttacking || isHit)
         {
             if (!isCrouching || !HasOverheadObstacle())
                 SetCrouchState(false);
@@ -306,12 +456,7 @@ public class PlayerKnightController : MonoBehaviour
             return;
 
         isCrouching = crouch;
-
-        if (bodyCollider != null && standingColliderSize != Vector2.zero)
-        {
-            bodyCollider.size = crouch ? crouchColliderSize : standingColliderSize;
-            bodyCollider.offset = crouch ? crouchColliderOffset : standingColliderOffset;
-        }
+        ApplyBodyColliderSize(crouch);
     }
 
     private bool HasOverheadObstacle()
@@ -362,8 +507,10 @@ public class PlayerKnightController : MonoBehaviour
 
         if (isRolling)
         {
+            float t = Mathf.Clamp01(rollTimer / Mathf.Max(0.05f, rollDuration));
+            float speedFactor = Mathf.Lerp(rollBurstMultiplier, rollEndMultiplier, Mathf.SmoothStep(0f, 1f, t));
             rb.linearVelocity = new Vector2(
-                facingDirection * rollSpeed,
+                facingDirection * rollSpeed * speedFactor,
                 rb.linearVelocity.y
             );
             return;
@@ -371,8 +518,11 @@ public class PlayerKnightController : MonoBehaviour
 
         if (isAttacking || isCharging)
         {
+            float attackVx = (!isGrounded && isAttacking && !isCharging)
+                ? moveInput * moveSpeed * 0.85f
+                : 0f;
             rb.linearVelocity = new Vector2(
-                0f,
+                attackVx,
                 rb.linearVelocity.y
             );
             return;
@@ -397,9 +547,11 @@ public class PlayerKnightController : MonoBehaviour
             return;
         }
 
-        Collider2D groundCol = Physics2D.OverlapCircle(
+        Vector2 footBoxSize = new Vector2(0.52f, Mathf.Max(0.14f, groundCheckRadius * 1.1f));
+        Collider2D groundCol = Physics2D.OverlapBox(
             groundCheck.position,
-            groundCheckRadius,
+            footBoxSize,
+            0f,
             groundLayer
         );
 
@@ -504,9 +656,10 @@ public class PlayerKnightController : MonoBehaviour
             isGrounded
         );
 
+        float animYVel = (isGrounded && rb.linearVelocity.y <= 0.05f) ? 0f : rb.linearVelocity.y;
         animator.SetFloat(
             "YVelocity",
-            rb.linearVelocity.y
+            animYVel
         );
 
         if (hasCrouchAnimParam)
@@ -522,41 +675,108 @@ public class PlayerKnightController : MonoBehaviour
     // ATTACK
     // =================================
 
-    private void TryAttack()
+    private void RequestAttackInput()
     {
-        if (isDead || isRolling || isHit || isCharging)
+        if (isDead || isControlLocked || isCharging)
             return;
+
+        // Nhấn J khi đang Attack1 để nối combo sang Attack2;
+        // nếu đang CrouchAttack, Attack2, Roll hoặc Hit thì buffer input để ra đòn ngay khi hết hồi.
+        if (isAttacking)
+        {
+            if (!isAttack2Active && !isCrouchAttacking)
+                comboRequested = true;
+            else
+                attackBufferTimer = AttackBufferDuration;
+            return;
+        }
+
+        if (isRolling || isHit || Time.time < nextAttackAllowedTime)
+        {
+            attackBufferTimer = AttackBufferDuration;
+            return;
+        }
+
+        StartMeleeAttack();
+    }
+
+    private void StartMeleeAttack()
+    {
+        if (animator == null)
+            return;
+
+        if (isGrounded && (isCrouching || WantsCrouchInput()))
+        {
+            StartCrouchAttack();
+            return;
+        }
 
         if (isCrouching && HasOverheadObstacle())
             return;
 
         SetCrouchState(false);
+        UpdateFacingDirection();
+        SyncAttackPointHeight(false);
 
-        // Nhấn J lần nữa khi đang Attack
-        // để yêu cầu combo Attack2.
-        if (isAttacking)
+        isAttacking = true;
+        isAttack2Active = false;
+        isCrouchAttacking = false;
+        attackTimer = 0f;
+        attackBufferTimer = 0f;
+        comboRequested = false;
+        attackHitDone = false;
+        suppressNextMeleeHit = false;
+        nextAttackAllowedTime = Time.time + singleAttackCooldown;
+
+        if (isGrounded)
         {
-            comboRequested = true;
-            return;
+            rb.linearVelocity = new Vector2(
+                0f,
+                rb.linearVelocity.y
+            );
         }
 
-        if (!isGrounded)
-            return;
+        animator.speed = Mathf.Clamp(attack1AnimSpeed, 0.55f, 1.2f);
+        animator.ResetTrigger("Attack");
+        animator.ResetTrigger("Attack2");
+        animator.Play("Attack", 0, 0f);
+    }
 
+    private void StartCrouchAttack()
+    {
         if (animator == null)
             return;
 
+        SetCrouchState(true);
+        UpdateFacingDirection();
+        SyncAttackPointHeight(true);
+
         isAttacking = true;
+        isAttack2Active = false;
+        isCrouchAttacking = true;
+        attackTimer = 0f;
+        attackBufferTimer = 0f;
         comboRequested = false;
         attackHitDone = false;
+        suppressNextMeleeHit = false;
+        nextAttackAllowedTime = Time.time + crouchAttackCooldown;
 
-        rb.linearVelocity = new Vector2(
-            0f,
-            rb.linearVelocity.y
-        );
+        rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
 
+        animator.speed = 1f;
+        animator.ResetTrigger("Attack");
         animator.ResetTrigger("Attack2");
-        animator.SetTrigger("Attack");
+        animator.Play("CrouchAttack", 0, 0f);
+    }
+
+    private void SyncAttackPointHeight(bool crouched)
+    {
+        if (attackPoint == null)
+            return;
+
+        Vector3 localPos = attackPoint.localPosition;
+        localPos.y = crouched ? standingAttackPointY + crouchAttackPointYOffset : standingAttackPointY;
+        attackPoint.localPosition = localPos;
     }
 
     // Animation Event tại frame kiếm chạm Enemy.
@@ -580,9 +800,25 @@ public class PlayerKnightController : MonoBehaviour
             return;
         }
 
+        float dmg = attackDamage;
+        if (isCrouchAttacking)
+            dmg *= (crouchAttackDamageMultiplier + skillComboBonusMultiplier);
+        else if (isAttack2Active)
+            dmg *= (comboDamageMultiplier + skillComboBonusMultiplier);
+        if (!isGrounded)
+            dmg *= airAttackDamageMultiplier;
+        if (skillLowHpDamageBonus > 0f && playerHealth != null && playerHealth.MaxHealth > 0 &&
+            (playerHealth.CurrentHealth / (float)playerHealth.MaxHealth) < 0.40f)
+        {
+            dmg *= (1f + skillLowHpDamageBonus);
+        }
+        int finalDamage = Mathf.Max(1, Mathf.RoundToInt(dmg));
+
+        float effectiveRadius = isCrouchAttacking ? attackRadius * crouchAttackRadiusMultiplier : attackRadius;
+
         Collider2D[] enemies = enemyLayer.value != 0
-            ? Physics2D.OverlapCircleAll(attackPoint.position, attackRadius, enemyLayer)
-            : Physics2D.OverlapCircleAll(attackPoint.position, attackRadius);
+            ? Physics2D.OverlapCircleAll(attackPoint.position, effectiveRadius, enemyLayer)
+            : Physics2D.OverlapCircleAll(attackPoint.position, effectiveRadius);
 
         foreach (Collider2D enemy in enemies)
         {
@@ -594,7 +830,7 @@ public class PlayerKnightController : MonoBehaviour
 
             if (enemyHealth != null)
             {
-                enemyHealth.TakeDamage(attackDamage);
+                enemyHealth.TakeDamage(finalDamage);
             }
         }
     }
@@ -602,22 +838,34 @@ public class PlayerKnightController : MonoBehaviour
     // Animation Event ở cuối clip Attack.
     public void AttackAnimationEnd()
     {
-        if (isDead)
+        if (isDead || !isAttacking || isAttack2Active || isCrouchAttacking)
             return;
+
+        if (animator != null)
+            animator.speed = 1f;
 
         if (comboRequested)
         {
             comboRequested = false;
             attackHitDone = false;
+            suppressNextMeleeHit = false;
+            isAttack2Active = true;
+            attackTimer = 0f;
 
             if (animator != null)
             {
-                animator.SetTrigger("Attack2");
+                animator.ResetTrigger("Attack");
+                animator.ResetTrigger("Attack2");
+                animator.Play("Attack2", 0, 0f);
             }
         }
         else
         {
             isAttacking = false;
+            isAttack2Active = false;
+            suppressNextMeleeHit = false;
+            attackTimer = 0f;
+            SyncAttackPointHeight(false);
         }
     }
 
@@ -627,8 +875,35 @@ public class PlayerKnightController : MonoBehaviour
         if (isDead)
             return;
 
+        if (animator != null)
+            animator.speed = 1f;
+
         isAttacking = false;
+        isAttack2Active = false;
+        isCrouchAttacking = false;
         comboRequested = false;
+        suppressNextMeleeHit = false;
+        attackTimer = 0f;
+        SyncAttackPointHeight(false);
+        nextAttackAllowedTime = Mathf.Max(nextAttackAllowedTime, Time.time + comboRecoveryCooldown);
+    }
+
+    // Animation Event ở cuối clip CrouchAttack.
+    public void CrouchAttackAnimationEnd()
+    {
+        if (isDead)
+            return;
+
+        if (animator != null)
+            animator.speed = 1f;
+
+        isAttacking = false;
+        isAttack2Active = false;
+        isCrouchAttacking = false;
+        comboRequested = false;
+        suppressNextMeleeHit = false;
+        attackTimer = 0f;
+        SyncAttackPointHeight(false);
     }
 
     // =================================
@@ -637,37 +912,97 @@ public class PlayerKnightController : MonoBehaviour
 
     private void TryRoll()
     {
-        if (isDead || isAttacking || isRolling || isHit || isCharging)
+        if (isDead || isRolling || isHit || isCharging)
             return;
 
-        if (!isGrounded)
-            return;
+        // Allow responsive dodge-cancel ONLY during post-hit attack recovery, never before strike
+        if (isAttacking)
+        {
+            if (!attackHitDone)
+                return;
 
-        if (isCrouching && HasOverheadObstacle())
-            return;
+            isAttacking = false;
+            isAttack2Active = false;
+            isCrouchAttacking = false;
+            comboRequested = false;
+            suppressNextMeleeHit = false;
+            attackTimer = 0f;
+            SyncAttackPointHeight(false);
+            if (animator != null)
+            {
+                animator.speed = 1f;
+                animator.ResetTrigger("Attack");
+                animator.ResetTrigger("Attack2");
+            }
+        }
 
-        SetCrouchState(false);
+        if (!isGrounded || Time.time < nextRollAllowedTime)
+            return;
 
         if (animator == null)
             return;
 
+        if (Mathf.Abs(moveInput) > 0.1f)
+        {
+            facingDirection = moveInput > 0f ? 1 : -1;
+            if (spriteRenderer != null)
+                spriteRenderer.flipX = facingDirection < 0;
+        }
+
+        // Shrink collider cleanly to crouch height during Roll so Player tucks under high swings & ceilings
+        isCrouching = false;
+        ApplyBodyColliderSize(crouched: true);
+
         isRolling = true;
+        rollTimer = 0f;
+        nextRollAllowedTime = Time.time + rollCooldown;
+        rollInvulnerableUntil = Time.time + rollInvulnerableDuration;
+
+        if (playerHealth != null)
+            playerHealth.GrantInvulnerability(rollInvulnerableDuration);
 
         rb.linearVelocity = new Vector2(
-            facingDirection * rollSpeed,
+            facingDirection * rollSpeed * rollBurstMultiplier,
             rb.linearVelocity.y
         );
 
+        animator.ResetTrigger("Roll");
         animator.SetTrigger("Roll");
     }
 
     // Animation Event ở cuối clip Roll.
     public void RollAnimationEnd()
     {
-        if (isDead)
+        if (isDead || !isRolling)
             return;
 
+        FinishRoll();
+    }
+
+    private void FinishRoll()
+    {
         isRolling = false;
+        rollTimer = 0f;
+
+        if (HasOverheadObstacle())
+        {
+            isCrouching = true;
+            ApplyBodyColliderSize(crouched: true);
+        }
+        else
+        {
+            isCrouching = false;
+            ApplyBodyColliderSize(crouched: false);
+        }
+    }
+
+    private void ApplyBodyColliderSize(bool crouched)
+    {
+        if (bodyCollider != null && standingColliderSize != Vector2.zero)
+        {
+            bodyCollider.size = crouched ? crouchColliderSize : standingColliderSize;
+            bodyCollider.offset = crouched ? crouchColliderOffset : standingColliderOffset;
+        }
     }
 
     // =================================
@@ -676,8 +1011,11 @@ public class PlayerKnightController : MonoBehaviour
 
     public void TakeHit()
     {
-        if (isDead || isRolling || isHit)
+        if (isDead || isHit || Time.time < rollInvulnerableUntil)
             return;
+
+        if (isRolling)
+            FinishRoll();
 
         if (animator == null)
             return;
@@ -686,12 +1024,19 @@ public class PlayerKnightController : MonoBehaviour
             chargedSkill.CancelCharge();
 
         isAttacking = false;
+        isAttack2Active = false;
+        isCrouchAttacking = false;
         comboRequested = false;
         attackHitDone = false;
         suppressNextMeleeHit = false;
+        attackTimer = 0f;
+        attackBufferTimer = 0f;
+        SyncAttackPointHeight(false);
+        animator.speed = 1f;
         animator.ResetTrigger("Attack");
         animator.ResetTrigger("Attack2");
         isHit = true;
+        hitTimer = 0f;
 
         rb.linearVelocity = new Vector2(
             0f,
@@ -708,6 +1053,7 @@ public class PlayerKnightController : MonoBehaviour
             return;
 
         isHit = false;
+        hitTimer = 0f;
     }
 
     // =================================
@@ -722,8 +1068,12 @@ public class PlayerKnightController : MonoBehaviour
         isDead = true;
 
         isAttacking = false;
+        isAttack2Active = false;
+        isCrouchAttacking = false;
         isRolling = false;
         isHit = false;
+        attackBufferTimer = 0f;
+        SyncAttackPointHeight(false);
         SetCrouchState(false);
 
         rb.linearVelocity = Vector2.zero;
@@ -731,6 +1081,7 @@ public class PlayerKnightController : MonoBehaviour
 
         if (animator != null)
         {
+            animator.speed = 1f;
             animator.SetTrigger("Die");
         }
     }

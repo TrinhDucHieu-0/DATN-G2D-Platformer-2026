@@ -59,9 +59,9 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
   m_Constraints: 4
 --- !u!58 &782727830635380355
 CircleCollider2D:
@@ -133,27 +133,33 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyFlyAI
   spriteFacesRight: 0
-  patrolWidth: 4
-  patrolSpeed: 2.2
-  hoverAmplitude: 0.35
-  hoverFrequency: 2.2
+  patrolWidth: 4.2
+  patrolSpeed: 2.3
+  hoverAmplitude: 0
+  hoverFrequency: 2
   player: {fileID: 0}
   playerLayer:
     serializedVersion: 2
     m_Bits: 0
-  detectionRange: 8.5
-  loseTargetRange: 12
-  chaseSpeed: 3.8
-  chaseHoverHeight: 2.2
+  detectionRange: 7
+  loseTargetRange: 9.5
+  maxChaseDistanceFromSpawn: 10.5
+  chaseSpeed: 4
+  chaseHoverHeight: 2.4
+  chaseStandoffX: 1.85
+  steeringSmoothing: 8.5
+  enemySeparationRadius: 1.4
+  enemySeparationStrength: 2.4
   diveTriggerRange: 6.2
-  diveCooldown: 2.3
-  diveWindupDuration: 0.55
-  diveSpeed: 11.5
-  maxDiveDuration: 0.95
-  diveRecoverDuration: 0.5
-  diveOvershootDistance: 0.8
+  diveCooldown: 2.2
+  diveWindupDuration: 0.62
+  diveSpeed: 12.5
+  maxDiveDuration: 0.9
+  diveRecoverDuration: 0.58
+  smashPauseDuration: 0.2
+  diveOvershootDistance: 0.65
   diveDamage: 15
-  diveHitRadius: 0.65
+  diveHitRadius: 0.72
   obstacleLayer:
     serializedVersion: 2
     m_Bits: 0

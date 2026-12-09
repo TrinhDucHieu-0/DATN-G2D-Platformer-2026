@@ -1,8 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// Full flying monster state machine for Enemy_fly:
-/// Idle/Fly Patrol -> Chase above Player -> AttackSmashStart (Windup) -> AttackSmashLoop (Dive/Swoop) -> SmashEnd (Recover) -> Patrol/Chase.
+/// Smooth flying monster state machine for Enemy_fly:
+/// Patrol (eased horizontal cruise + bob + tilt) -> Chase (diagonal swoop perch + obstacle/separation steering)
+/// -> DiveWindup (coil & aim) -> DiveAttack (accelerated swoop/smash) -> DiveRecover (impact squash + arc lift-off).
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D))]
 public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
@@ -23,30 +24,41 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
     [SerializeField] private bool spriteFacesRight = false;
 
     [Header("Patrol & Hover")]
-    [SerializeField] private float patrolWidth = 4f;
-    [SerializeField] private float patrolSpeed = 2.2f;
-    [SerializeField] private float hoverAmplitude = 0.35f;
-    [SerializeField] private float hoverFrequency = 2.2f;
+    [SerializeField] private float patrolWidth = 4.2f;
+    [SerializeField] private float patrolSpeed = 2.3f;
+    [SerializeField] private float hoverAmplitude = 0f;
+    [SerializeField] private float hoverFrequency = 2.0f;
 
-    [Header("Detection & Chase")]
+    [Header("Detection & Smooth Chase")]
     [SerializeField] private Transform player;
     [SerializeField] private LayerMask playerLayer;
-    [SerializeField] private float detectionRange = 8.5f;
-    [SerializeField] private float loseTargetRange = 12f;
-    [SerializeField] private float chaseSpeed = 3.8f;
-    [SerializeField] private float chaseHoverHeight = 2.2f;
+    [SerializeField] private float detectionRange = 7.0f;
+    [SerializeField] private float loseTargetRange = 9.5f;
+    [SerializeField] private float maxChaseDistanceFromSpawn = 10.5f;
+    [SerializeField] private float chaseSpeed = 4.0f;
+    [SerializeField] private float chaseHoverHeight = 2.4f;
+    [SerializeField] private float chaseStandoffX = 1.85f;
+    [SerializeField] private float steeringSmoothing = 8.5f;
+    [SerializeField] private float enemySeparationRadius = 1.4f;
+    [SerializeField] private float enemySeparationStrength = 2.4f;
 
     [Header("Dive / Swoop Attack")]
     [SerializeField] private float diveTriggerRange = 6.2f;
-    [SerializeField] private float diveCooldown = 2.3f;
-    [SerializeField] private float diveWindupDuration = 0.55f;
-    [SerializeField] private float diveSpeed = 11.5f;
-    [SerializeField] private float maxDiveDuration = 0.95f;
-    [SerializeField] private float diveRecoverDuration = 0.5f;
-    [SerializeField] private float diveOvershootDistance = 0.8f;
+    [SerializeField] private float diveCooldown = 2.2f;
+    [SerializeField] private float diveWindupDuration = 0.62f;
+    [SerializeField] private float diveSpeed = 12.5f;
+    [SerializeField] private float maxDiveDuration = 0.90f;
+    [SerializeField] private float diveRecoverDuration = 0.58f;
+    [SerializeField] private float smashPauseDuration = 0.20f;
+    [SerializeField] private float diveOvershootDistance = 0.65f;
     [SerializeField] private int diveDamage = 15;
-    [SerializeField] private float diveHitRadius = 0.65f;
+    [SerializeField] private float diveHitRadius = 0.72f;
     [SerializeField] private LayerMask obstacleLayer;
+
+    [Header("Visual Polish")]
+    [SerializeField] private bool enableVelocityTilt = false;
+    [SerializeField] private float maxMoveTiltDegrees = 0f;
+    [SerializeField] private float maxDiveTiltDegrees = 0f;
 
     [Header("References")]
     [SerializeField] private Animator animator;
@@ -55,14 +67,19 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
 
     private Rigidbody2D rb;
     private EnemyHealth enemyHealth;
+    private Transform visualTransform;
 
     private FlyState currentState = FlyState.Patrol;
     private FlyState stateBeforeHurt = FlyState.Patrol;
 
     private Vector2 spawnPosition;
     private int patrolDirection = 1;
+    private int facingSign = -1;
+    private int currentApproachSide = -1;
     private float stateTimer;
     private float nextDiveTime;
+    private float hoverPhaseOffset;
+    private Vector2 desiredVelocity;
     private Vector2 diveTargetPosition;
     private Vector2 diveDirection;
     private bool hasDealtDiveDamage;
@@ -80,6 +97,8 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
         if (spriteRenderer == null)
             spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
+        visualTransform = spriteRenderer != null ? spriteRenderer.transform : transform;
+
         if (hitPoint == null)
             hitPoint = transform;
 
@@ -87,10 +106,13 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
             playerLayer = LayerMask.GetMask("Player");
 
         if (obstacleLayer.value == 0)
-            obstacleLayer = LayerMask.GetMask("Grounded", "Default");
+            obstacleLayer = LayerMask.GetMask("Grounded");
+
+        hoverPhaseOffset = (Mathf.Abs(GetInstanceID()) % 97) * 0.13f;
 
         rb.gravityScale = 0f;
         rb.freezeRotation = true;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
     }
 
     private void Start()
@@ -103,6 +125,7 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
     public void RefreshSpawnAnchor()
     {
         spawnPosition = transform.position;
+        desiredVelocity = Vector2.zero;
         if (rb != null)
             rb.linearVelocity = Vector2.zero;
     }
@@ -116,6 +139,8 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
 
         if (currentState == FlyState.Hurt)
         {
+            desiredVelocity = Vector2.zero;
+            UpdateVisualTilt(0f, 12f);
             UpdateAnimatorParameters();
             return;
         }
@@ -142,6 +167,32 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
         }
 
         UpdateAnimatorParameters();
+    }
+
+    private void FixedUpdate()
+    {
+        if (currentState == FlyState.Die)
+            return;
+
+        float accelRate = GetCurrentAccelRate();
+        rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, desiredVelocity, 1f - Mathf.Exp(-accelRate * Time.fixedDeltaTime));
+    }
+
+    private float GetCurrentAccelRate()
+    {
+        switch (currentState)
+        {
+            case FlyState.DiveAttack:
+                return 24f;
+            case FlyState.DiveRecover:
+                return stateTimer < smashPauseDuration ? 22f : 10f;
+            case FlyState.DiveWindup:
+                return 10f;
+            case FlyState.Hurt:
+                return 18f;
+            default:
+                return steeringSmoothing;
+        }
     }
 
     private void ResolvePlayer()
@@ -174,12 +225,14 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
 
             case FlyState.Chase:
                 SetAnimatorBool("IsDiving", false);
+                if (player != null)
+                    currentApproachSide = transform.position.x <= player.position.x ? -1 : 1;
                 break;
 
             case FlyState.DiveWindup:
-                rb.linearVelocity = Vector2.up * 0.8f;
                 hasDealtDiveDamage = false;
                 LockDiveTarget();
+                desiredVelocity = new Vector2(-diveDirection.x * 1.1f, 1.8f);
                 SetAnimatorBool("IsDiving", false);
                 TriggerAnimator("DiveStart");
                 break;
@@ -187,26 +240,35 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
             case FlyState.DiveAttack:
                 hasDealtDiveDamage = false;
                 SetAnimatorBool("IsDiving", true);
-                rb.linearVelocity = diveDirection * diveSpeed;
+                desiredVelocity = diveDirection * Mathf.Max(4.5f, diveSpeed * 0.45f);
                 break;
 
             case FlyState.DiveRecover:
                 SetAnimatorBool("IsDiving", false);
                 TriggerAnimator("DiveEnd");
                 nextDiveTime = Time.time + diveCooldown;
-                rb.linearVelocity = new Vector2(diveDirection.x * patrolSpeed, chaseSpeed * 0.9f);
+                desiredVelocity = Vector2.zero;
+                if (rb != null)
+                    rb.linearVelocity *= 0.25f;
                 break;
 
             case FlyState.Hurt:
                 SetAnimatorBool("IsDiving", false);
-                rb.linearVelocity = Vector2.zero;
+                desiredVelocity = Vector2.zero;
+                if (rb != null)
+                    rb.linearVelocity = Vector2.zero;
                 break;
 
             case FlyState.Die:
                 SetAnimatorBool("IsDiving", false);
                 SetAnimatorBool("IsMoving", false);
-                rb.linearVelocity = Vector2.zero;
-                rb.gravityScale = 2f;
+                desiredVelocity = Vector2.zero;
+                if (rb != null)
+                {
+                    rb.linearVelocity = Vector2.zero;
+                    rb.gravityScale = 2f;
+                }
+                UpdateVisualTilt(0f, 100f);
                 Collider2D col = GetComponent<Collider2D>();
                 if (col != null)
                     col.isTrigger = true;
@@ -216,23 +278,30 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
 
     private void UpdatePatrol()
     {
-        float leftBound = spawnPosition.x - patrolWidth * 0.5f;
-        float rightBound = spawnPosition.x + patrolWidth * 0.5f;
+        float halfPatrol = patrolWidth * 0.5f;
+        float leftBound = spawnPosition.x - halfPatrol;
+        float rightBound = spawnPosition.x + halfPatrol;
 
         if (transform.position.x <= leftBound)
             patrolDirection = 1;
         else if (transform.position.x >= rightBound)
             patrolDirection = -1;
 
-        float targetY = spawnPosition.y + Mathf.Sin(Time.time * hoverFrequency) * hoverAmplitude;
-        float vy = (targetY - transform.position.y) * 4f;
-        rb.linearVelocity = new Vector2(patrolDirection * patrolSpeed, vy);
-        FaceDirection(patrolDirection);
+        float distAhead = patrolDirection > 0
+            ? Mathf.Max(0f, rightBound - transform.position.x)
+            : Mathf.Max(0f, transform.position.x - leftBound);
+        float edgeEase = Mathf.Lerp(0.45f, 1f, Mathf.Clamp01(distAhead / 0.85f));
 
-        if (player != null && Vector2.Distance(transform.position, player.position) <= detectionRange)
-        {
+        float targetY = spawnPosition.y + (hoverAmplitude > 0.001f ? Mathf.Sin(Time.time * hoverFrequency + hoverPhaseOffset) * hoverAmplitude : 0f);
+        float vy = Mathf.Clamp((targetY - transform.position.y) * 3.4f, -patrolSpeed, patrolSpeed);
+
+        desiredVelocity = new Vector2(patrolDirection * patrolSpeed * edgeEase, vy) + ComputeSeparationVelocity();
+        FaceDirection(patrolDirection);
+        UpdateVelocityTilt(maxMoveTiltDegrees, 8f);
+
+        if (player != null && Vector2.Distance(transform.position, player.position) <= detectionRange &&
+            Vector2.Distance(player.position, spawnPosition) <= maxChaseDistanceFromSpawn)
             EnterState(FlyState.Chase);
-        }
     }
 
     private void UpdateChase()
@@ -244,38 +313,60 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
         }
 
         float dist = Vector2.Distance(transform.position, player.position);
-        if (dist > loseTargetRange)
+        float distFromHome = Vector2.Distance(transform.position, spawnPosition);
+        if (dist > loseTargetRange || distFromHome > maxChaseDistanceFromSpawn)
         {
             EnterState(FlyState.Patrol);
             return;
         }
 
-        Vector2 hoverGoal = new Vector2(
-            player.position.x,
-            player.position.y + chaseHoverHeight + Mathf.Sin(Time.time * hoverFrequency) * (hoverAmplitude * 0.6f)
-        );
-        Vector2 toGoal = hoverGoal - (Vector2)transform.position;
-        Vector2 moveDir = toGoal.sqrMagnitude > 0.04f ? toGoal.normalized : Vector2.zero;
+        // Stick to our current approach flank until player decisively crosses over
+        float dxFromPlayer = transform.position.x - player.position.x;
+        if (Mathf.Abs(dxFromPlayer) > 0.65f)
+            currentApproachSide = dxFromPlayer < 0f ? -1 : 1;
 
-        rb.linearVelocity = moveDir * chaseSpeed;
+        float bob = hoverAmplitude > 0.001f ? Mathf.Sin(Time.time * hoverFrequency + hoverPhaseOffset) * (hoverAmplitude * 0.55f) : 0f;
+        Vector2 perchGoal = new Vector2(
+            player.position.x + currentApproachSide * chaseStandoffX,
+            player.position.y + chaseHoverHeight + bob
+        );
+
+        // Keep clear of low ceilings above the player
+        RaycastHit2D ceilingHit = Physics2D.Raycast(player.position, Vector2.up, chaseHoverHeight + 0.7f, obstacleLayer);
+        if (ceilingHit.collider != null)
+            perchGoal.y = Mathf.Min(perchGoal.y, ceilingHit.point.y - 0.65f);
+
+        Vector2 toGoal = perchGoal - (Vector2)transform.position;
+        float distToGoal = toGoal.magnitude;
+        float speedScale = Mathf.Clamp01(distToGoal / 0.75f);
+        Vector2 steer = distToGoal > 0.05f ? (toGoal / distToGoal) * (chaseSpeed * speedScale) : Vector2.zero;
+
+        desiredVelocity = steer + ComputeSeparationVelocity();
 
         float xDiff = player.position.x - transform.position.x;
-        if (Mathf.Abs(xDiff) > 0.1f)
+        if (Mathf.Abs(xDiff) > 0.35f)
             FaceDirection(xDiff);
 
-        if (dist <= diveTriggerRange && Time.time >= nextDiveTime)
-        {
+        UpdateVelocityTilt(maxMoveTiltDegrees, 9f);
+
+        bool canDive = dist <= diveTriggerRange && Time.time >= nextDiveTime && transform.position.y >= player.position.y + 0.55f;
+        if (canDive)
             EnterState(FlyState.DiveWindup);
-        }
     }
 
     private void LockDiveTarget()
     {
         if (player != null)
         {
-            Vector2 toPlayer = (Vector2)player.position - (Vector2)transform.position;
+            Vector2 aimPoint = (Vector2)player.position + Vector2.down * 0.1f;
+            Vector2 toPlayer = aimPoint - (Vector2)transform.position;
+
+            // Ensure dive always angles cleanly downward rather than shallow horizontal sliding
+            if (toPlayer.y > -0.35f)
+                toPlayer.y = -0.35f;
+
             diveDirection = toPlayer.sqrMagnitude > 0.01f ? toPlayer.normalized : Vector2.down;
-            diveTargetPosition = (Vector2)player.position + diveDirection * diveOvershootDistance;
+            diveTargetPosition = aimPoint + diveDirection * diveOvershootDistance;
             FaceDirection(toPlayer.x);
         }
         else
@@ -287,39 +378,66 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
 
     private void UpdateDiveWindup()
     {
-        // Track player slightly during early windup so fast moving players remain targetable
-        if (player != null && stateTimer < diveWindupDuration * 0.55f)
+        if (player != null && stateTimer < diveWindupDuration * 0.50f)
             LockDiveTarget();
 
-        rb.linearVelocity = Vector2.Lerp(rb.linearVelocity, new Vector2(-diveDirection.x * 0.7f, 0.9f), Time.deltaTime * 6f);
+        // Coil smoothly upward-back into apex, settling near zero right before dive launch
+        float t = Mathf.Clamp01(stateTimer / Mathf.Max(0.05f, diveWindupDuration));
+        float recoilScale = 1f - Mathf.SmoothStep(0f, 1f, t);
+        desiredVelocity = new Vector2(-diveDirection.x * 1.4f, 2.0f) * recoilScale;
+
+        UpdateVisualTilt(facingSign * -10f * recoilScale, 10f);
 
         if (stateTimer >= diveWindupDuration)
-        {
             EnterState(FlyState.DiveAttack);
-        }
     }
 
     private void UpdateDiveAttack()
     {
-        rb.linearVelocity = diveDirection * diveSpeed;
+        // Smooth launch acceleration ramp during first 0.11s so attack feels snappy yet fluid
+        float ramp = Mathf.SmoothStep(0.35f, 1f, Mathf.Clamp01(stateTimer / 0.11f));
+
+        // Curve gently toward target in mid-flight without sharp snap turns
+        Vector2 toTarget = diveTargetPosition - (Vector2)transform.position;
+        if (toTarget.y < -0.15f && toTarget.sqrMagnitude > 0.25f)
+            diveDirection = Vector2.Lerp(diveDirection, toTarget.normalized, Time.deltaTime * 4f).normalized;
+
+        desiredVelocity = diveDirection * (diveSpeed * ramp);
+        UpdateVisualTilt(-diveDirection.x * maxDiveTiltDegrees, 14f);
 
         CheckDiveHitPlayer();
+        if (currentState != FlyState.DiveAttack)
+            return;
 
         bool reachedTarget = Vector2.Dot(diveTargetPosition - (Vector2)transform.position, diveDirection) <= 0.15f;
-        bool hitWallOrFloor = Physics2D.OverlapCircle(hitPoint.position, diveHitRadius * 0.6f, obstacleLayer) != null;
+        bool hitWallOrFloor = Physics2D.OverlapCircle(hitPoint.position, diveHitRadius * 0.55f, obstacleLayer) != null;
 
         if (reachedTarget || hitWallOrFloor || stateTimer >= maxDiveDuration)
-        {
             EnterState(FlyState.DiveRecover);
-        }
     }
 
     private void UpdateDiveRecover()
     {
-        float targetY = (player != null ? player.position.y + chaseHoverHeight : spawnPosition.y);
-        float verticalVel = transform.position.y < targetY ? chaseSpeed * 1.15f : 0.4f;
-        float horizontalVel = (player != null ? Mathf.Sign(player.position.x - transform.position.x) : patrolDirection) * patrolSpeed * 0.7f;
-        rb.linearVelocity = new Vector2(horizontalVel, verticalVel);
+        if (stateTimer < smashPauseDuration)
+        {
+            // Hold briefly on smash impact so SmashEnd ground frames look weighty
+            desiredVelocity = Vector2.zero;
+            UpdateVisualTilt(0f, 16f);
+        }
+        else
+        {
+            float liftT = Mathf.Clamp01((stateTimer - smashPauseDuration) / Mathf.Max(0.1f, diveRecoverDuration - smashPauseDuration));
+            float arcLift = Mathf.SmoothStep(0.4f, 1f, liftT);
+
+            float targetY = player != null ? player.position.y + chaseHoverHeight : spawnPosition.y;
+            float vy = transform.position.y < targetY ? chaseSpeed * 1.25f * arcLift : 0.4f;
+            float retreatDir = player != null ? Mathf.Sign(transform.position.x - player.position.x) : patrolDirection;
+            if (Mathf.Approximately(retreatDir, 0f))
+                retreatDir = -facingSign;
+
+            desiredVelocity = new Vector2(retreatDir * patrolSpeed * 0.85f, vy) + ComputeSeparationVelocity();
+            UpdateVelocityTilt(maxMoveTiltDegrees * 0.7f, 8f);
+        }
 
         if (stateTimer >= diveRecoverDuration)
         {
@@ -328,6 +446,31 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
             else
                 EnterState(FlyState.Patrol);
         }
+    }
+
+    private Vector2 ComputeSeparationVelocity()
+    {
+        var all = EnemyHealth.ActiveEnemies;
+        Vector2 push = Vector2.zero;
+        float radiusSq = enemySeparationRadius * enemySeparationRadius;
+
+        for (int i = 0; i < all.Count; i++)
+        {
+            EnemyHealth other = all[i];
+            if (other == null || other == enemyHealth || other.IsDead)
+                continue;
+
+            Vector2 offset = (Vector2)transform.position - (Vector2)other.transform.position;
+            float sqrDist = offset.sqrMagnitude;
+            if (sqrDist > 0.0001f && sqrDist < radiusSq)
+            {
+                float dist = Mathf.Sqrt(sqrDist);
+                float weight = 1f - dist / enemySeparationRadius;
+                push += (offset / dist) * (enemySeparationStrength * weight);
+            }
+        }
+
+        return push;
     }
 
     private void CheckDiveHitPlayer()
@@ -359,8 +502,15 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
+        if (collision.gameObject == null)
+            return;
+
+        // Never let bumping another enemy cancel our dive mid-air
+        if (collision.gameObject.GetComponentInParent<EnemyHealth>() != null)
+            return;
+
         TryDealContactDiveDamage(collision.gameObject);
-        if (currentState == FlyState.DiveAttack)
+        if (currentState == FlyState.DiveAttack && ((1 << collision.gameObject.layer) & obstacleLayer.value) != 0)
             EnterState(FlyState.DiveRecover);
     }
 
@@ -437,12 +587,36 @@ public class EnemyFlyAI : MonoBehaviour, IEnemyAIController
 
     private void FaceDirection(float xDir)
     {
-        if (Mathf.Abs(xDir) < 0.01f)
+        if (Mathf.Abs(xDir) < 0.05f)
             return;
 
         bool facingRight = xDir > 0f;
+        facingSign = facingRight ? 1 : -1;
         if (spriteRenderer != null)
             spriteRenderer.flipX = spriteFacesRight ? !facingRight : facingRight;
+    }
+
+    private void UpdateVelocityTilt(float maxDeg, float speed)
+    {
+        float vx = rb != null ? rb.linearVelocity.x : desiredVelocity.x;
+        float targetAngle = Mathf.Clamp(-vx * (maxDeg / Mathf.Max(1f, chaseSpeed)), -maxDeg, maxDeg);
+        UpdateVisualTilt(targetAngle, speed);
+    }
+
+    private void UpdateVisualTilt(float targetZDegrees, float lerpSpeed)
+    {
+        if (visualTransform == null)
+            return;
+
+        if (!enableVelocityTilt || Mathf.Approximately(targetZDegrees, 0f))
+        {
+            if (visualTransform.localRotation != Quaternion.identity)
+                visualTransform.localRotation = Quaternion.Slerp(visualTransform.localRotation, Quaternion.identity, Time.deltaTime * Mathf.Max(12f, lerpSpeed));
+            return;
+        }
+
+        Quaternion target = Quaternion.Euler(0f, 0f, targetZDegrees);
+        visualTransform.localRotation = Quaternion.Slerp(visualTransform.localRotation, target, Time.deltaTime * lerpSpeed);
     }
 
     private void UpdateAnimatorParameters()

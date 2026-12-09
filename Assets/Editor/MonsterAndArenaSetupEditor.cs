@@ -207,7 +207,7 @@ public static class MonsterAndArenaSetupEditor
 
         AnimationClip idleClip = CreateOrUpdateSpriteClip("Assets/Animation/Enemy_fly/Idle.anim", idleSprites, 10f, true);
         AnimationClip flyClip = CreateOrUpdateSpriteClip("Assets/Animation/Enemy_fly/Fly.anim", flySprites, 12f, true);
-        AnimationClip startClip = CreateOrUpdateSpriteClip("Assets/Animation/Enemy_fly/AttackSmashStart.anim", smashStartSprites, 18f, false);
+        AnimationClip startClip = CreateOrUpdateSpriteClip("Assets/Animation/Enemy_fly/AttackSmashStart.anim", smashStartSprites, 19f, false);
         AnimationClip loopClip = CreateOrUpdateSpriteClip("Assets/Animation/Enemy_fly/AttackSmashLoop.anim", smashLoopSprites, 14f, true);
         AnimationClip endClip = CreateOrUpdateSpriteClip("Assets/Animation/Enemy_fly/SmashEnd.anim", smashEndSprites, 15f, false);
         AnimationClip hitClip = CreateOrUpdateSpriteClip("Assets/Animation/Enemy_fly/Hit.anim", hitSprites, 12f, false);
@@ -254,6 +254,8 @@ public static class MonsterAndArenaSetupEditor
         Rigidbody2D rb = root.AddComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
         rb.freezeRotation = true;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         CircleCollider2D col = root.AddComponent<CircleCollider2D>();
         col.radius = 0.48f;
@@ -342,6 +344,8 @@ public static class MonsterAndArenaSetupEditor
         Rigidbody2D rb = root.AddComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
         rb.freezeRotation = true;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         CircleCollider2D col = root.AddComponent<CircleCollider2D>();
         col.radius = 0.42f;
@@ -381,14 +385,14 @@ public static class MonsterAndArenaSetupEditor
         dieList.AddRange(PickRowRange(golemGrid, "Golem", 8, 0, 4));
         Sprite[] dieFrames = dieList.ToArray();
 
-        AnimationClip idleClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/Idle.anim", idleFrames, 6f, true);
-        AnimationClip moveClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/Move.anim", moveFrames, 10f, true);
-        AnimationClip meleeClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/MeleeSmash.anim", meleeFrames, 10f, false);
-        AnimationClip rangedClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/RangedShoot.anim", rangedFrames, 10f, false);
-        AnimationClip shieldClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/ShieldBlock.anim", shieldFrames, 8f, true);
-        AnimationClip laserCastClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/LaserCast.anim", laserCastFrames, 8f, false);
-        AnimationClip hurtClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/Hurt.anim", hurtFrames, 14f, false);
-        AnimationClip dieClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/Die.anim", dieFrames, 10f, false);
+        AnimationClip idleClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/Idle.anim", idleFrames, 8f, true);
+        AnimationClip moveClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/Move.anim", moveFrames, 13f, true);
+        AnimationClip meleeClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/MeleeSmash.anim", meleeFrames, 6.5f, false);
+        AnimationClip rangedClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/RangedShoot.anim", rangedFrames, 7f, false);
+        AnimationClip shieldClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/ShieldBlock.anim", shieldFrames, 7.25f, false);
+        AnimationClip laserCastClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/LaserCast.anim", laserCastFrames, 5.6f, false);
+        AnimationClip hurtClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/Hurt.anim", hurtFrames, 20f, false);
+        AnimationClip dieClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/Die.anim", dieFrames, 14f, false);
 
         string golemCtrlPath = "Assets/Animation/Golem/Golem.controller";
         AnimatorController golemCtrl = LoadOrResetControllerAtPath(golemCtrlPath);
@@ -453,7 +457,7 @@ public static class MonsterAndArenaSetupEditor
         col.offset = new Vector2(0f, 1.60f);
 
         EnemyHealth health = root.AddComponent<EnemyHealth>();
-        health.Configure(350, 0.45f, 1.6f, newDestroyOnDie: false, newAllowHitStun: true);
+        health.Configure(580, 0.45f, 1.6f, newDestroyOnDie: false, newAllowHitStun: true);
 
         GameObject visual = CreateEnemyVisualChild(root, "Visual", idleFrames.Length > 0 ? idleFrames[0] : null, golemCtrl, new Vector3(7.0f, 7.0f, 1f));
         visual.AddComponent<EnemyAnimationEvent>();
@@ -464,12 +468,12 @@ public static class MonsterAndArenaSetupEditor
 
         Transform projPoint = new GameObject("ProjectileFirePoint").transform;
         projPoint.SetParent(root.transform, false);
-        projPoint.localPosition = new Vector3(2.75f, 1.85f, 0f);
+        projPoint.localPosition = new Vector3(2.05f, 2.34f, 0f);
 
         Transform laserPoint = new GameObject("LaserFirePoint").transform;
         laserPoint.SetParent(root.transform, false);
-        // Positioned at ~1.05 above floor so standing Knight (1.37) is hit, crouched Knight (0.77) ducks underneath!
-        laserPoint.localPosition = new Vector3(1.55f, 1.05f, 0f);
+        // Positioned at Golem's glowing eye (0.15, 2.55): mega beam (3.0u) hits standing Knight (1.37u) while crouched Knight (0.77u) ducks underneath.
+        laserPoint.localPosition = new Vector3(0.15f, 2.55f, 0f);
 
         GolemBossAI bossAI = root.AddComponent<GolemBossAI>();
         SerializedObject bossSO = new SerializedObject(bossAI);
@@ -489,7 +493,7 @@ public static class MonsterAndArenaSetupEditor
 
     private static GameObject BuildGolemProjectilePrefab()
     {
-        Dictionary<string, Sprite> grid = EnsureNamedGridSlice(GolemProjSheetPath, 100, 100, 3, 3, new Vector2(0.5f, 0.5f), "GolemProj");
+        Dictionary<string, Sprite> grid = EnsureNamedGridSlice(GolemProjSheetPath, 100, 100, 3, 3, new Vector2(0.77f, 0.635f), "GolemProj");
         List<Sprite> frames = new List<Sprite>();
         frames.AddRange(PickRowRange(grid, "GolemProj", 0, 0, 3));
         frames.AddRange(PickRowRange(grid, "GolemProj", 1, 0, 3));
@@ -502,7 +506,7 @@ public static class MonsterAndArenaSetupEditor
         EditorUtility.SetDirty(ctrl);
 
         GameObject obj = new GameObject("GolemProjectile");
-        obj.transform.localScale = new Vector3(2.4f, 2.4f, 1f);
+        obj.transform.localScale = new Vector3(7.0f, 7.0f, 1f);
 
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = projFrames.Length > 0 ? projFrames[0] : null;
@@ -514,11 +518,14 @@ public static class MonsterAndArenaSetupEditor
 
         Rigidbody2D rb = obj.AddComponent<Rigidbody2D>();
         rb.gravityScale = 0f;
+        rb.linearDamping = 0f;
         rb.freezeRotation = true;
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
-        CircleCollider2D col = obj.AddComponent<CircleCollider2D>();
+        CapsuleCollider2D col = obj.AddComponent<CapsuleCollider2D>();
         col.isTrigger = true;
-        col.radius = 0.28f;
+        col.direction = CapsuleDirection2D.Horizontal;
+        col.size = new Vector2(0.29f, 0.11f);
 
         obj.AddComponent<GolemArmProjectile>();
 
@@ -529,7 +536,7 @@ public static class MonsterAndArenaSetupEditor
 
     private static GameObject BuildGolemLaserPrefab()
     {
-        Dictionary<string, Sprite> grid = EnsureNamedGridSlice(GolemLaserSheetPath, 300, 100, 1, 15, new Vector2(0.17f, 0.5f), "GolemLaser");
+        Dictionary<string, Sprite> grid = EnsureNamedGridSlice(GolemLaserSheetPath, 300, 100, 1, 15, new Vector2(0.17f, 0.67f), "GolemLaser");
         List<Sprite> chargeList = new List<Sprite>();
         for (int r = 1; r <= 8; r++)
             chargeList.AddRange(PickRowRange(grid, "GolemLaser", r, 0, 1));
@@ -538,7 +545,7 @@ public static class MonsterAndArenaSetupEditor
         for (int r = 9; r <= 14; r++)
             fireList.AddRange(PickRowRange(grid, "GolemLaser", r, 0, 1));
 
-        AnimationClip chargeClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/LaserCharge.anim", chargeList.ToArray(), 12f, false);
+        AnimationClip chargeClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/LaserCharge.anim", chargeList.ToArray(), 12f, true);
         AnimationClip fireClip = CreateOrUpdateSpriteClip("Assets/Animation/Golem/LaserFire.anim", fireList.ToArray(), 16f, true);
 
         AnimatorController ctrl = LoadOrResetControllerAtPath("Assets/Animation/Golem/GolemLaser.controller");
@@ -551,7 +558,7 @@ public static class MonsterAndArenaSetupEditor
         EditorUtility.SetDirty(ctrl);
 
         GameObject obj = new GameObject("GolemLaser");
-        obj.transform.localScale = new Vector3(2.0f, 2.0f, 1f);
+        obj.transform.localScale = new Vector3(2.0f, 13.5f, 1f);
 
         SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
         sr.sprite = chargeList.Count > 0 ? chargeList[0] : null;
@@ -561,7 +568,13 @@ public static class MonsterAndArenaSetupEditor
         Animator anim = obj.AddComponent<Animator>();
         anim.runtimeAnimatorController = ctrl;
 
-        obj.AddComponent<GolemLaserBeam>();
+        GolemLaserBeam beam = obj.AddComponent<GolemLaserBeam>();
+        SerializedObject beamSO = new SerializedObject(beam);
+        beamSO.FindProperty("chargeDuration").floatValue = 1.45f;
+        beamSO.FindProperty("fireDuration").floatValue = 4.0f;
+        beamSO.FindProperty("hitInterval").floatValue = 0.50f;
+        beamSO.FindProperty("beamThickness").floatValue = 3.0f;
+        beamSO.ApplyModifiedPropertiesWithoutUndo();
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(obj, GolemLaserPrefabPath);
         UnityEngine.Object.DestroyImmediate(obj);

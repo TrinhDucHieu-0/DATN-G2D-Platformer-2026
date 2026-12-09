@@ -23,11 +23,19 @@ public class EnemyHealth : MonoBehaviour
 
     [Header("Anti-Push Physics")]
     [SerializeField] private bool preventPlayerPush = true;
+    [SerializeField] private bool passThroughOtherEnemies = true;
     [SerializeField] private float antiPushMass = 250f;
+
+    private static readonly System.Collections.Generic.List<EnemyHealth> activeEnemies =
+        new System.Collections.Generic.List<EnemyHealth>();
 
     private float damageMultiplier = 1f;
     private bool isInvulnerable;
     private IEnemyAIController aiController;
+
+    public static System.Collections.Generic.IReadOnlyList<EnemyHealth> ActiveEnemies => activeEnemies;
+
+    public static event System.Action<EnemyHealth> OnAnyEnemyDied;
 
     public event System.Action<int, int> OnHealthChanged;
     public event System.Action<int> OnDamaged;
@@ -66,6 +74,9 @@ public class EnemyHealth : MonoBehaviour
         if (preventPlayerPush)
             ExcludePlayerFromBodyCollisions();
 
+        if (passThroughOtherEnemies)
+            ExcludeEnemyLayerFromBodyCollisions();
+
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
 
@@ -79,6 +90,54 @@ public class EnemyHealth : MonoBehaviour
     {
         if (preventPlayerPush)
             IgnorePlayerNonTriggerColliders();
+
+        if (passThroughOtherEnemies)
+            IgnoreOtherEnemyColliders();
+    }
+
+    private void ExcludeEnemyLayerFromBodyCollisions()
+    {
+        int enemyLayer = LayerMask.NameToLayer("Enemy");
+        if (enemyLayer < 0)
+            return;
+
+        int enemyLayerMask = 1 << enemyLayer;
+        Collider2D[] colliders = GetComponentsInChildren<Collider2D>(true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i] == null || colliders[i].isTrigger)
+                continue;
+
+            LayerMask excludedLayers = colliders[i].excludeLayers;
+            excludedLayers.value |= enemyLayerMask;
+            colliders[i].excludeLayers = excludedLayers;
+        }
+    }
+
+    private void IgnoreOtherEnemyColliders()
+    {
+        Collider2D[] myCols = GetComponentsInChildren<Collider2D>(true);
+        for (int a = 0; a < activeEnemies.Count; a++)
+        {
+            EnemyHealth other = activeEnemies[a];
+            if (other == null || other == this || !other.passThroughOtherEnemies)
+                continue;
+
+            Collider2D[] otherCols = other.GetComponentsInChildren<Collider2D>(true);
+            for (int m = 0; m < myCols.Length; m++)
+            {
+                if (myCols[m] == null || myCols[m].isTrigger)
+                    continue;
+
+                for (int o = 0; o < otherCols.Length; o++)
+                {
+                    if (otherCols[o] == null || otherCols[o].isTrigger)
+                        continue;
+
+                    Physics2D.IgnoreCollision(myCols[m], otherCols[o], true);
+                }
+            }
+        }
     }
 
     private void ExcludePlayerFromBodyCollisions()
@@ -130,6 +189,12 @@ public class EnemyHealth : MonoBehaviour
 
     private void OnEnable()
     {
+        if (!activeEnemies.Contains(this))
+            activeEnemies.Add(this);
+
+        if (passThroughOtherEnemies)
+            IgnoreOtherEnemyColliders();
+
         if (isDead)
         {
             if (destroyOnDie)
@@ -143,6 +208,8 @@ public class EnemyHealth : MonoBehaviour
 
     private void OnDisable()
     {
+        activeEnemies.Remove(this);
+
         if (hitCoroutine != null)
         {
             StopCoroutine(hitCoroutine);
@@ -296,6 +363,7 @@ public class EnemyHealth : MonoBehaviour
         }
 
         OnDied?.Invoke();
+        OnAnyEnemyDied?.Invoke(this);
         dieCoroutine = StartCoroutine(DieRoutine());
     }
 

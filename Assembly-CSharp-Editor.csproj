@@ -52,6 +52,8 @@
     <Analyzer Include="D:\ADTN DATN_GA-03_FPOLY\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Editor\SkillTreeHubBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\PlayerAnimatorSyncEditor.cs" />
     <Compile Include="Assets\Editor\ProjectPolishFixEditor.cs" />
     <Compile Include="Assets\Editor\Map1FixEditor.cs" />
     <Compile Include="Assets\Editor\PlayerVfxSetupEditor.cs" />

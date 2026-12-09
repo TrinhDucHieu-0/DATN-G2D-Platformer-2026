@@ -2,17 +2,18 @@ using UnityEngine;
 
 /// <summary>
 /// Charged ranged sword skill:
-/// Hold J (or Q / K / Right Mouse) to raise the sword and charge up to 5 seconds:
-/// - < 1.0s: executes normal melee attack.
-/// - 1.0s .. < 5.0s: fires a weaker scaled ranged sword wave.
-/// - >= 5.0s: fires the strongest piercing ranged sword skill.
+/// Hold Q / K / Right Mouse (or hold J continuously) up to 3.0 seconds:
+/// - < 0.7s: normal melee attack.
+/// - 0.7s .. < 3.0s: fires a white crescent sword arc whose size, speed, and damage scale smoothly with charge time.
+/// - >= 3.0s: fires the largest piercing white crescent wave.
 /// </summary>
 public class PlayerChargedRangedSkill : MonoBehaviour
 {
     [Header("Charge Timing")]
     [SerializeField] private float holdThresholdToCharge = 0.18f;
-    [SerializeField] private float minRangedChargeTime = 1.0f;
-    [SerializeField] private float maxChargeTime = 5.0f;
+    [SerializeField] private float minRangedChargeTime = 0.7f;
+    [SerializeField] private float maxChargeTime = 3.0f;
+    [SerializeField] private float postFireCooldown = 0.65f;
 
     [Header("Input")]
     [SerializeField] private bool allowHoldAttackKey = true;
@@ -22,16 +23,19 @@ public class PlayerChargedRangedSkill : MonoBehaviour
     [SerializeField] private bool allowRightMouse = true;
 
     [Header("Ranged Damage & Flight")]
-    [SerializeField] private int weakDamage = 30;
-    [SerializeField] private int midDamage = 75;
-    [SerializeField] private int ultimateDamage = 110;
-    [SerializeField] private float minSpeed = 11f;
-    [SerializeField] private float maxSpeed = 18.5f;
-    [SerializeField] private float minRange = 9f;
-    [SerializeField] private float maxRange = 20f;
+    [SerializeField] private int weakDamage = 26;
+    [SerializeField] private int midDamage = 58;
+    [SerializeField] private int ultimateDamage = 95;
+    [SerializeField] private float minSpeed = 12f;
+    [SerializeField] private float maxSpeed = 19f;
+    [SerializeField] private float minRange = 4.5f;
+    [SerializeField] private float maxRange = 24f;
+    [SerializeField] private float minArcScale = 0.85f;
+    [SerializeField] private float maxArcScale = 2.75f;
     [SerializeField] private LayerMask groundLayer = 8; // Layer 3 "Grounded"
 
-    [Header("VFX Sprite Sheets (from Assets/Tile/vfx)")]
+    [Header("White Crescent Arc VFX")]
+    [SerializeField] private bool useWhiteCrescentArcVfx = true;
     [SerializeField] private Sprite[] chargeStage1Frames;
     [SerializeField] private Sprite[] chargeStage2Frames;
     [SerializeField] private Sprite[] maxReadyBurstFrames;
@@ -51,6 +55,7 @@ public class PlayerChargedRangedSkill : MonoBehaviour
     private bool isChargingStance;
     private bool maxReadyNotified;
     private float holdDuration;
+    private float nextChargeAllowedTime;
     private int activeInputType; // 1 = attackKey, 2 = dedicatedKey, 3 = altKey, 4 = rightMouse
 
     // World-space charge VFX & overhead bar
@@ -60,8 +65,38 @@ public class PlayerChargedRangedSkill : MonoBehaviour
     private SpriteRenderer chargeBarFillSr;
     private TextMesh chargeBarLabel;
 
+    private bool baseStatsCached;
+    private int baseWeakDamage;
+    private int baseMidDamage;
+    private int baseUltimateDamage;
+    private float baseMaxChargeTime;
+    private float baseMinRange;
+    private float baseMaxRange;
+
     public bool HandlesAttackKey => allowHoldAttackKey;
     public bool IsCharging => isChargingStance;
+
+    public void ApplySkillTreeBonuses(int bonusDamage, float chargeTimeMultiplier, float bonusRange)
+    {
+        if (!baseStatsCached)
+        {
+            baseWeakDamage = weakDamage;
+            baseMidDamage = midDamage;
+            baseUltimateDamage = ultimateDamage;
+            baseMaxChargeTime = maxChargeTime;
+            baseMinRange = minRange;
+            baseMaxRange = maxRange;
+            baseStatsCached = true;
+        }
+
+        int extra = Mathf.Max(0, bonusDamage);
+        weakDamage = baseWeakDamage + extra;
+        midDamage = baseMidDamage + extra;
+        ultimateDamage = baseUltimateDamage + extra;
+        maxChargeTime = Mathf.Max(minRangedChargeTime + 0.35f, baseMaxChargeTime * Mathf.Clamp(chargeTimeMultiplier, 0.4f, 1.5f));
+        minRange = baseMinRange + Mathf.Max(0f, bonusRange * 0.5f);
+        maxRange = baseMaxRange + Mathf.Max(0f, bonusRange);
+    }
 
     private void Awake()
     {
@@ -96,13 +131,13 @@ public class PlayerChargedRangedSkill : MonoBehaviour
 
         if (!isChargingStance && holdDuration >= holdThresholdToEnterCharge())
         {
-            if (controller.IsGrounded && !controller.IsBusy)
+            if (Time.time >= nextChargeAllowedTime && controller.IsGrounded && !controller.IsBusy && !controller.IsCrouching)
             {
                 EnterChargeStance();
             }
             else if (IsCurrentKeyReleased())
             {
-                // Released quickly while mid-air or busy
+                // Released quickly while mid-air, crouched, on cooldown, or busy
                 ReleaseHold();
                 return;
             }
@@ -121,21 +156,16 @@ public class PlayerChargedRangedSkill : MonoBehaviour
 
     private float holdThresholdToEnterCharge()
     {
-        // Dedicated skill keys enter charge stance faster than attack key J
-        return activeInputType == 1 ? holdThresholdToCharge : 0.08f;
+        // Dedicated skill keys enter charge stance faster; J waits until the instant initial slash finishes
+        return activeInputType == 1 ? Mathf.Max(holdThresholdToCharge, 0.24f) : 0.08f;
     }
 
     private void TryBeginHold()
     {
         if (allowHoldAttackKey && Input.GetKeyDown(attackHoldKey))
         {
-            if (controller.IsBusy)
-            {
-                // Keep 2-hit melee combo instant when already attacking
-                controller.TriggerMeleeAttackFromSkill();
-                return;
-            }
-
+            // Melee slash already started instantly in PlayerKnightController;
+            // only track continuous hold here in case Player wants to charge into ranged wave.
             isHoldingInput = true;
             activeInputType = 1;
             holdDuration = 0f;
@@ -159,7 +189,7 @@ public class PlayerChargedRangedSkill : MonoBehaviour
 
     private void BeginHold(int inputType)
     {
-        if (controller.IsBusy)
+        if (controller.IsBusy || Time.time < nextChargeAllowedTime)
             return;
 
         isHoldingInput = true;
@@ -202,6 +232,7 @@ public class PlayerChargedRangedSkill : MonoBehaviour
     {
         float charged = holdDuration;
         bool wasCharging = isChargingStance;
+        int releasedInputType = activeInputType;
 
         isHoldingInput = false;
         isChargingStance = false;
@@ -214,8 +245,10 @@ public class PlayerChargedRangedSkill : MonoBehaviour
 
         if (charged < minRangedChargeTime)
         {
-            // Under 1 second -> execute as normal melee attack
-            controller.TriggerMeleeAttackFromSkill();
+            // Attack key (J) already triggered melee immediately on KeyDown;
+            // only dedicated skill keys fall back to melee on short tap.
+            if (releasedInputType != 1)
+                controller.TriggerMeleeAttackFromSkill();
             return;
         }
 
@@ -228,44 +261,50 @@ public class PlayerChargedRangedSkill : MonoBehaviour
         float t = (clamped - minRangedChargeTime) / Mathf.Max(0.01f, maxChargeTime - minRangedChargeTime);
         bool isUltimate = chargeSeconds >= maxChargeTime;
 
-        int dmg;
-        float speed = Mathf.Lerp(minSpeed, maxSpeed, t);
-        float range = Mathf.Lerp(minRange, maxRange, t);
-        float scale;
-        Color tint;
-        Sprite[] chosenFlightVfx;
+        nextChargeAllowedTime = Time.time + postFireCooldown;
 
+        int dmg;
         if (isUltimate)
         {
             dmg = ultimateDamage;
-            scale = 2.2f;
-            tint = new Color(1f, 0.92f, 0.35f, 1f);
-            chosenFlightVfx = SelectAvailableSprites(ultimateProjectileFrames, strongProjectileFrames, weakProjectileFrames);
         }
-        else if (chargeSeconds >= 3.0f)
+        else if (t >= 0.5f)
         {
-            float midT = (chargeSeconds - 3.0f) / 2.0f;
-            dmg = Mathf.RoundToInt(Mathf.Lerp(weakDamage + 15, midDamage, midT));
-            scale = Mathf.Lerp(1.35f, 1.75f, midT);
-            tint = new Color(0.45f, 0.92f, 1f, 1f);
-            chosenFlightVfx = SelectAvailableSprites(strongProjectileFrames, weakProjectileFrames, ultimateProjectileFrames);
+            float midT = (t - 0.5f) / 0.5f;
+            dmg = Mathf.RoundToInt(Mathf.Lerp(midDamage, ultimateDamage - 12, midT));
         }
         else
         {
-            float weakT = (chargeSeconds - 1.0f) / 2.0f;
-            dmg = Mathf.RoundToInt(Mathf.Lerp(weakDamage, weakDamage + 15, weakT));
-            scale = Mathf.Lerp(0.95f, 1.3f, weakT);
-            tint = new Color(0.65f, 1f, 0.85f, 1f);
-            chosenFlightVfx = SelectAvailableSprites(weakProjectileFrames, strongProjectileFrames, ultimateProjectileFrames);
+            float weakT = t / 0.5f;
+            dmg = Mathf.RoundToInt(Mathf.Lerp(weakDamage, midDamage, weakT));
         }
+
+        float speed = Mathf.Lerp(minSpeed, maxSpeed, t);
+        float range = Mathf.Lerp(minRange, maxRange, t);
+        // Scale strictly grows with charge time from compact crescent (0.85x) to giant wave (2.75x)
+        float scale = Mathf.Lerp(minArcScale, maxArcScale, Mathf.Pow(t, 0.9f));
+        Color tint = new Color(1f, 1f, 1f, Mathf.Lerp(0.90f, 1f, t));
+
+        Sprite[] chosenFlightVfx = useWhiteCrescentArcVfx
+            ? WhiteCrescentVfxLibrary.GetWaveFrames()
+            : (isUltimate
+                ? SelectAvailableSprites(ultimateProjectileFrames, strongProjectileFrames, weakProjectileFrames)
+                : (t >= 0.5f
+                    ? SelectAvailableSprites(strongProjectileFrames, weakProjectileFrames, ultimateProjectileFrames)
+                    : SelectAvailableSprites(weakProjectileFrames, strongProjectileFrames, ultimateProjectileFrames)));
+
+        Sprite[] chosenImpactVfx = useWhiteCrescentArcVfx
+            ? WhiteCrescentVfxLibrary.GetImpactFrames()
+            : impactFrames;
 
         controller.PlayRangedReleaseSwing();
 
         Vector3 spawnPos = controller.AttackPoint != null
             ? controller.AttackPoint.position
             : transform.position + Vector3.right * (controller.FacingDirection * 1.1f);
+        spawnPos.y += Mathf.Max(0f, (scale - 1f) * 0.42f);
 
-        GameObject projObj = new GameObject(isUltimate ? "UltimateSwordWave" : "RangedSwordWave");
+        GameObject projObj = new GameObject(isUltimate ? "UltimateWhiteCrescentWave" : "WhiteCrescentWave");
         projObj.transform.position = spawnPos;
 
         int layerId = playerSpriteRenderer != null ? playerSpriteRenderer.sortingLayerID : 0;
@@ -278,7 +317,7 @@ public class PlayerChargedRangedSkill : MonoBehaviour
             isUltimate,
             groundLayer,
             chosenFlightVfx,
-            impactFrames,
+            chosenImpactVfx,
             tint,
             scale,
             layerId
@@ -292,7 +331,7 @@ public class PlayerChargedRangedSkill : MonoBehaviour
     {
         float ratio = Mathf.Clamp01(holdDuration / maxChargeTime);
         bool isMax = holdDuration >= maxChargeTime;
-        bool isMid = holdDuration >= 1.0f;
+        bool isMid = holdDuration >= minRangedChargeTime;
 
         if (isMax && !maxReadyNotified)
         {
@@ -303,19 +342,21 @@ public class PlayerChargedRangedSkill : MonoBehaviour
             SpawnMaxBurstVfx();
         }
 
-        // Update aura VFX stage
+        // Update white crescent aura VFX scaling cleanly with charge duration
         if (chargeAuraVfx != null)
         {
-            Sprite[] desired = isMax || holdDuration >= 3.0f
-                ? SelectAvailableSprites(chargeStage2Frames, chargeStage1Frames, null)
-                : SelectAvailableSprites(chargeStage1Frames, chargeStage2Frames, null);
+            Sprite[] desired = useWhiteCrescentArcVfx
+                ? WhiteCrescentVfxLibrary.GetChargeAuraFrames()
+                : (isMax || holdDuration >= maxChargeTime * 0.6f
+                    ? SelectAvailableSprites(chargeStage2Frames, chargeStage1Frames, null)
+                    : SelectAvailableSprites(chargeStage1Frames, chargeStage2Frames, null));
 
-            Color auraTint = isMax
-                ? new Color(1f, 0.9f, 0.25f, 0.95f)
-                : (isMid ? new Color(0.45f, 0.92f, 1f, 0.85f) : new Color(0.8f, 0.85f, 1f, 0.7f));
+            Color auraTint = useWhiteCrescentArcVfx
+                ? new Color(1f, 1f, 1f, Mathf.Lerp(0.65f, 1f, ratio))
+                : (isMax ? new Color(1f, 0.9f, 0.25f, 0.95f) : (isMid ? new Color(0.45f, 0.92f, 1f, 0.85f) : new Color(0.8f, 0.85f, 1f, 0.7f)));
 
             chargeAuraVfx.SetFrames(desired, auraTint, controller.FacingDirection < 0);
-            float auraScale = Mathf.Lerp(1.3f, 2.3f, ratio);
+            float auraScale = Mathf.Lerp(0.75f, 2.35f, ratio);
             chargeAuraObj.transform.localScale = new Vector3(auraScale, auraScale, 1f);
         }
 
@@ -326,21 +367,24 @@ public class PlayerChargedRangedSkill : MonoBehaviour
             chargeBarFillSr.transform.localPosition = new Vector3(-0.8f + (ratio * 0.8f), 0f, 0f);
 
             if (isMax)
-                chargeBarFillSr.color = new Color(1f, 0.88f, 0.2f, 1f);
+                chargeBarFillSr.color = new Color(0.85f, 0.97f, 1f, 1f);
             else if (isMid)
-                chargeBarFillSr.color = new Color(0.25f, 0.9f, 1f, 1f);
+                chargeBarFillSr.color = new Color(0.32f, 0.80f, 1f, 1f);
             else
-                chargeBarFillSr.color = new Color(0.85f, 0.85f, 0.9f, 0.9f);
+                chargeBarFillSr.color = new Color(0.65f, 0.82f, 0.95f, 0.9f);
         }
 
         if (chargeBarLabel != null)
         {
+            float chargeNorm = Mathf.Clamp01((holdDuration - minRangedChargeTime) / Mathf.Max(0.01f, maxChargeTime - minRangedChargeTime));
+            float projectedRange = Mathf.Lerp(minRange, maxRange, chargeNorm);
+
             if (isMax)
-                chargeBarLabel.text = "MAX 5.0s! (NHẢ ĐỂ BẮN)";
+                chargeBarLabel.text = $"MAX {maxChargeTime:0.0}s! Tầm {maxRange:0.0}m (NHẢ ĐỂ CHÉM)";
             else if (isMid)
-                chargeBarLabel.text = $"Tụ tầm xa: {holdDuration:0.0}s / 5.0s";
+                chargeBarLabel.text = $"Tụ lực: {holdDuration:0.0}s / {maxChargeTime:0.0}s | Tầm {projectedRange:0.0}m";
             else
-                chargeBarLabel.text = $"Giữ thêm ({holdDuration:0.0}s < 1s = đánh thường)";
+                chargeBarLabel.text = $"Giữ thêm ({holdDuration:0.0}s < {minRangedChargeTime:0.1}s = đánh thường)";
         }
     }
 
@@ -356,17 +400,20 @@ public class PlayerChargedRangedSkill : MonoBehaviour
         }
 
         chargeAuraObj.SetActive(true);
-        Sprite[] startFrames = SelectAvailableSprites(chargeStage1Frames, chargeStage2Frames, null);
+        chargeAuraObj.transform.localScale = Vector3.one * 0.75f;
+        Sprite[] startFrames = useWhiteCrescentArcVfx
+            ? WhiteCrescentVfxLibrary.GetChargeAuraFrames()
+            : SelectAvailableSprites(chargeStage1Frames, chargeStage2Frames, null);
         int layerId = playerSpriteRenderer != null ? playerSpriteRenderer.sortingLayerID : 0;
 
         if (startFrames != null && startFrames.Length > 0)
         {
             chargeAuraVfx.Play(
                 startFrames,
-                frameRate: 16f,
+                frameRate: 18f,
                 shouldLoop: true,
                 autoDestroy: false,
-                tint: new Color(0.8f, 0.88f, 1f, 0.8f),
+                tint: new Color(1f, 1f, 1f, 0.75f),
                 flipX: controller.FacingDirection < 0,
                 sortingLayerId: layerId,
                 sortingOrder: 12
@@ -376,22 +423,26 @@ public class PlayerChargedRangedSkill : MonoBehaviour
 
     private void SpawnMaxBurstVfx()
     {
-        if (maxReadyBurstFrames == null || maxReadyBurstFrames.Length == 0)
+        Sprite[] burstFrames = useWhiteCrescentArcVfx
+            ? WhiteCrescentVfxLibrary.GetMaxReadyBurstFrames()
+            : maxReadyBurstFrames;
+
+        if (burstFrames == null || burstFrames.Length == 0)
             return;
 
         GameObject burstObj = new GameObject("MaxChargeBurstVFX");
         burstObj.transform.position = transform.position + new Vector3(0f, 0.15f, 0f);
-        burstObj.transform.localScale = Vector3.one * 2.2f;
+        burstObj.transform.localScale = Vector3.one * 2.4f;
         burstObj.AddComponent<SpriteRenderer>();
         VfxSpritePlayer vfx = burstObj.AddComponent<VfxSpritePlayer>();
         int layerId = playerSpriteRenderer != null ? playerSpriteRenderer.sortingLayerID : 0;
 
         vfx.Play(
-            maxReadyBurstFrames,
+            burstFrames,
             frameRate: 22f,
             shouldLoop: false,
             autoDestroy: true,
-            tint: new Color(1f, 0.92f, 0.35f, 1f),
+            tint: Color.white,
             flipX: false,
             sortingLayerId: layerId,
             sortingOrder: 15

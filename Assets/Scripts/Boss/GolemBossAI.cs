@@ -18,6 +18,7 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
         MeleeSmash,
         RangedShoot,
         LaserCast,
+        PostLaserExhaust,
         ShieldBlock,
         Hurt,
         Die
@@ -39,35 +40,39 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
     [SerializeField] private Transform meleeAttackPoint;
     [SerializeField] private float meleeRadius = 2.15f;
     [SerializeField] private int meleeDamage = 20;
-    [SerializeField] private float meleeDuration = 0.9f;
-    [SerializeField] private float meleeHitMoment = 0.52f;
+    [SerializeField] private float meleeDuration = 1.12f;
+    [SerializeField] private float meleeHitMoment = 0.65f;
+    [SerializeField] private float meleeCooldown = 2.0f;
     [SerializeField] private LayerMask playerLayer;
 
     [Header("Ranged Arm Projectile")]
     [SerializeField] private GameObject projectilePrefab;
     [SerializeField] private Transform projectileFirePoint;
     [SerializeField] private int projectileDamage = 15;
-    [SerializeField] private float projectileSpeed = 10.5f;
-    [SerializeField] private float rangedDuration = 0.95f;
-    [SerializeField] private float rangedFireMoment = 0.55f;
+    [SerializeField] private float projectileSpeed = 8.2f;
+    [SerializeField] private float rangedDuration = 1.32f;
+    [SerializeField] private float rangedFireMoment = 0.88f;
+    [SerializeField] private float rangedCooldown = 6.0f;
 
     [Header("Laser Beam")]
     [SerializeField] private GameObject laserPrefab;
     [SerializeField] private Transform laserFirePoint;
     [SerializeField] private int laserDamage = 22;
     [SerializeField] private float laserLength = 18f;
-    [SerializeField] private float laserCastDuration = 1.65f;
-    [SerializeField] private float laserSpawnMoment = 0.35f;
+    [SerializeField] private float laserCastDuration = 6.05f;
+    [SerializeField] private float laserSpawnMoment = 0.55f;
+    [SerializeField] private float laserCooldown = 12.0f;
 
     [Header("Shield / Block")]
-    [SerializeField] private float shieldDuration = 2.2f;
-    [SerializeField] private float shieldCooldown = 8.0f;
+    [SerializeField] private float shieldDuration = 2.60f;
+    [SerializeField] private float postLaserShieldDelay = 3.0f;
+    [SerializeField] private float shieldCooldown = 12.0f;
     [SerializeField] private int maxBlockedHitsBeforeCounter = 3;
     [SerializeField] private Color shieldTintColor = new Color(0.55f, 0.88f, 1f, 1f);
     [SerializeField] private AudioClip shieldBlockSfx;
 
     [Header("Cooldowns & Behavior")]
-    [SerializeField] private float decisionCooldown = 0.95f;
+    [SerializeField] private float decisionCooldown = 0.35f;
     [SerializeField] private float enrageThreshold = 0.5f;
 
     [Header("References")]
@@ -86,13 +91,16 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
     private int facingDirection = 1;
     private float stateTimer;
     private float nextDecisionTime;
+    private float nextMeleeTime;
+    private float nextRangedTime;
+    private float nextLaserTime;
     private float nextShieldTime;
     private bool actionTriggeredInState;
     private bool isEnraged;
-    private int rangedPatternCounter;
     private int blockedHitsCount;
     private Color baseSpriteColor = Color.white;
     private Coroutine shieldFlashCoroutine;
+    private GameObject activeLaserObj;
 
     // Runtime Boss HUD
     private Canvas bossHudCanvas;
@@ -141,6 +149,9 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
         if (showBossHealthBar)
             BuildBossHud();
         UpdateBossHud();
+        nextMeleeTime = Time.time;
+        nextRangedTime = Time.time + 1.5f;
+        nextLaserTime = Time.time + 4.5f;
         EnterState(BossState.Idle);
     }
 
@@ -195,6 +206,9 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
             case BossState.LaserCast:
                 UpdateLaserCast();
                 break;
+            case BossState.PostLaserExhaust:
+                UpdatePostLaserExhaust();
+                break;
             case BossState.ShieldBlock:
                 UpdateShieldBlock();
                 break;
@@ -222,6 +236,8 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
     {
         if (currentState == BossState.ShieldBlock && newState != BossState.ShieldBlock)
             ExitShieldVisualsAndLock();
+        if (currentState == BossState.PostLaserExhaust && newState != BossState.PostLaserExhaust && shieldBadgeText != null)
+            shieldBadgeText.gameObject.SetActive(false);
 
         currentState = newState;
         stateTimer = 0f;
@@ -235,10 +251,11 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
             bool isShielding = newState == BossState.ShieldBlock;
             bool heavyHyperArmor = isShielding ||
                                    newState == BossState.LaserCast ||
-                                   newState == BossState.MeleeSmash;
+                                   newState == BossState.MeleeSmash ||
+                                   newState == BossState.PostLaserExhaust;
             enemyHealth.SetInvulnerable(isShielding);
             enemyHealth.SetAllowHitStun(!heavyHyperArmor);
-            enemyHealth.SetDamageMultiplier(1f);
+            enemyHealth.SetDamageMultiplier(newState == BossState.LaserCast ? 0.75f : 1f);
         }
 
         switch (newState)
@@ -269,6 +286,15 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
                 TriggerAnimator("LaserTrigger");
                 break;
 
+            case BossState.PostLaserExhaust:
+                StopHorizontalMove();
+                if (shieldBadgeText != null)
+                {
+                    shieldBadgeText.text = $"[OVERHEATED {postLaserShieldDelay:0.0}s - ATTACK!]";
+                    shieldBadgeText.gameObject.SetActive(true);
+                }
+                break;
+
             case BossState.ShieldBlock:
                 StopHorizontalMove();
                 FacePlayer();
@@ -294,6 +320,11 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
 
             case BossState.Die:
                 StopHorizontalMove();
+                if (activeLaserObj != null)
+                {
+                    Destroy(activeLaserObj);
+                    activeLaserObj = null;
+                }
                 rb.simulated = false;
                 Collider2D col = GetComponent<Collider2D>();
                 if (col != null)
@@ -340,13 +371,25 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
         else
             StopHorizontalMove();
 
-        if (absDx <= meleeRange)
+        if (Time.time >= nextLaserTime)
+        {
+            EnterState(BossState.LaserCast);
+            return;
+        }
+
+        if (absDx <= meleeRange && Time.time >= nextMeleeTime)
         {
             EnterState(BossState.MeleeSmash);
             return;
         }
 
-        if (stateTimer >= 1.3f && Time.time >= nextDecisionTime)
+        if (Time.time >= nextRangedTime && absDx > meleeRange * 0.75f)
+        {
+            EnterState(BossState.RangedShoot);
+            return;
+        }
+
+        if (stateTimer >= 0.9f && Time.time >= nextDecisionTime)
         {
             ChooseNextAction(absDx);
         }
@@ -354,41 +397,35 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
 
     private void ChooseNextAction(float distanceToPlayer)
     {
-        if (distanceToPlayer <= meleeRange)
-        {
-            if (isEnraged && Time.time >= nextShieldTime && Random.value < 0.3f)
-                EnterState(BossState.ShieldBlock);
-            else
-                EnterState(BossState.MeleeSmash);
-            return;
-        }
-
-        // Occasionally activate rock Shield when mid-fight
-        if (Time.time >= nextShieldTime && rangedPatternCounter > 0 && rangedPatternCounter % 3 == 0)
-        {
-            EnterState(BossState.ShieldBlock);
-            return;
-        }
-
-        rangedPatternCounter++;
-
-        // Alternate between Ranged Arm Shoot, Chest-High Laser Beam (dodgeable via Crouch/Jump), and Closing In
-        int mod = rangedPatternCounter % 3;
-        if (mod == 1)
-        {
-            EnterState(BossState.RangedShoot);
-        }
-        else if (mod == 2)
+        // Priority 1: 12s Laser signature attack
+        if (Time.time >= nextLaserTime)
         {
             EnterState(BossState.LaserCast);
+            return;
         }
-        else if (distanceToPlayer > rangedPreferredDistance)
+
+        // Priority 2: 2s Melee Smash when player is close
+        if (distanceToPlayer <= meleeRange && Time.time >= nextMeleeTime)
+        {
+            EnterState(BossState.MeleeSmash);
+            return;
+        }
+
+        // Priority 3: 6s Ranged Arm Projectile
+        if (Time.time >= nextRangedTime)
+        {
+            EnterState(BossState.RangedShoot);
+            return;
+        }
+
+        // Fallback: close distance toward rangedPreferredDistance / meleeRange while waiting on cooldowns
+        if (distanceToPlayer > rangedPreferredDistance || distanceToPlayer > meleeRange * 0.85f)
         {
             EnterState(BossState.Move);
         }
-        else
+        else if (Time.time >= nextShieldTime && isEnraged && Random.value < 0.2f)
         {
-            EnterState(BossState.RangedShoot);
+            EnterState(BossState.ShieldBlock);
         }
     }
 
@@ -403,6 +440,7 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
 
         if (stateTimer >= meleeDuration)
         {
+            nextMeleeTime = Time.time + meleeCooldown;
             FinishAction();
         }
     }
@@ -418,6 +456,7 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
 
         if (stateTimer >= rangedDuration)
         {
+            nextRangedTime = Time.time + rangedCooldown;
             FinishAction();
         }
     }
@@ -433,7 +472,25 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
 
         if (stateTimer >= laserCastDuration)
         {
-            FinishAction();
+            nextLaserTime = Time.time + laserCooldown;
+            EnterState(BossState.PostLaserExhaust);
+        }
+    }
+
+    private void UpdatePostLaserExhaust()
+    {
+        StopHorizontalMove();
+
+        if (shieldBadgeText != null)
+        {
+            float remaining = Mathf.Max(0f, postLaserShieldDelay - stateTimer);
+            shieldBadgeText.text = $"[OVERHEATED {remaining:0.0}s - ATTACK!]";
+        }
+
+        // Wait strictly 3s with zero attacks/movement, then ALWAYS enter ShieldBlock to restart the cycle
+        if (stateTimer >= postLaserShieldDelay)
+        {
+            EnterState(BossState.ShieldBlock);
         }
     }
 
@@ -449,13 +506,15 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
         {
             ExitShieldVisualsAndLock();
 
-            // Counter-attack right after shield drops
-            if (player != null && Vector2.Distance(transform.position, player.position) <= meleeRange)
+            // Restart fresh combat skill loop after defense phase
+            nextMeleeTime = Time.time + 0.5f;
+            nextRangedTime = Time.time + 1.2f;
+            nextLaserTime = Time.time + laserCooldown;
+
+            if (blockedEnoughHits && player != null && Vector2.Distance(transform.position, player.position) <= meleeRange)
                 EnterState(BossState.MeleeSmash);
-            else if (player != null && isEnraged)
-                EnterState(BossState.LaserCast);
             else
-                EnterState(BossState.RangedShoot);
+                FinishAction();
         }
     }
 
@@ -553,12 +612,12 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
         actionTriggeredInState = true;
         Vector3 spawnPos = projectileFirePoint != null
             ? projectileFirePoint.position
-            : transform.position + new Vector3(facingDirection * 2.75f, 1.85f, 0f);
+            : transform.position + new Vector3(facingDirection * 2.05f, 2.34f, 0f);
 
         Vector2 dir;
         if (player != null)
         {
-            Vector2 aimTarget = new Vector2(player.position.x, player.position.y + 0.1f);
+            Vector2 aimTarget = new Vector2(player.position.x, player.position.y + 0.15f);
             dir = (aimTarget - (Vector2)spawnPos).normalized;
         }
         else
@@ -571,7 +630,7 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
             : CreateFallbackProjectile(spawnPos);
 
         GolemArmProjectile proj = projObj.GetComponent<GolemArmProjectile>() ?? projObj.AddComponent<GolemArmProjectile>();
-        proj.Initialize(dir, projectileDamage, projectileSpeed * (isEnraged ? 1.2f : 1f));
+        proj.Initialize(dir, projectileDamage, projectileSpeed * (isEnraged ? 1.15f : 1f));
     }
 
     public void SpawnLaserBeam()
@@ -580,15 +639,16 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
             return;
 
         actionTriggeredInState = true;
-        // Chest-height horizontal beam: Player can crouch under it or jump over it!
+        // Originates directly at Golem's glowing eye (0.15, 2.55): mega beam (3.0u) clears crouched Knight (0.77u) while hitting standing Knight (1.37u).
         Vector3 spawnPos = laserFirePoint != null
             ? laserFirePoint.position
-            : transform.position + new Vector3(facingDirection * 1.55f, 1.05f, 0f);
+            : transform.position + new Vector3(facingDirection * 0.15f, 2.55f, 0f);
 
         GameObject laserObj = laserPrefab != null
             ? Instantiate(laserPrefab, spawnPos, Quaternion.identity)
             : CreateFallbackLaser(spawnPos);
 
+        activeLaserObj = laserObj;
         GolemLaserBeam beam = laserObj.GetComponent<GolemLaserBeam>() ?? laserObj.AddComponent<GolemLaserBeam>();
         beam.Initialize(new Vector2(facingDirection, 0f), laserDamage, laserLength);
     }
@@ -597,9 +657,11 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
     {
         GameObject obj = new GameObject("GolemProjectile_Runtime");
         obj.transform.position = pos;
-        CircleCollider2D col = obj.AddComponent<CircleCollider2D>();
+        obj.transform.localScale = new Vector3(7f, 7f, 1f);
+        CapsuleCollider2D col = obj.AddComponent<CapsuleCollider2D>();
         col.isTrigger = true;
-        col.radius = 0.28f;
+        col.direction = CapsuleDirection2D.Horizontal;
+        col.size = new Vector2(0.29f, 0.11f);
         Rigidbody2D projRb = obj.AddComponent<Rigidbody2D>();
         projRb.gravityScale = 0f;
         obj.AddComponent<GolemArmProjectile>();

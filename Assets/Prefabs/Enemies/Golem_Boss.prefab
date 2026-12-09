@@ -56,7 +56,7 @@ Transform:
   m_GameObject: {fileID: 2446898144971080258}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.55, y: 1.05, z: 0}
+  m_LocalPosition: {x: 0.15, y: 2.55, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -87,7 +87,7 @@ Transform:
   m_GameObject: {fileID: 7643824276951899684}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.75, y: 1.85, z: 0}
+  m_LocalPosition: {x: 2.05, y: 2.34, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -217,7 +217,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 350
+  maxHealth: 580
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
@@ -248,29 +248,33 @@ MonoBehaviour:
   meleeAttackPoint: {fileID: 771008634078513369}
   meleeRadius: 2.15
   meleeDamage: 20
-  meleeDuration: 0.9
-  meleeHitMoment: 0.52
+  meleeDuration: 1.12
+  meleeHitMoment: 0.65
+  meleeCooldown: 2
   playerLayer:
     serializedVersion: 2
     m_Bits: 0
   projectilePrefab: {fileID: 6051048687112612434, guid: 8a7e60906ba209446bb6ca904f8e6ccf, type: 3}
   projectileFirePoint: {fileID: 8285303126930785613}
   projectileDamage: 15
-  projectileSpeed: 10.5
-  rangedDuration: 0.95
-  rangedFireMoment: 0.55
+  projectileSpeed: 8.2
+  rangedDuration: 1.32
+  rangedFireMoment: 0.88
+  rangedCooldown: 6
   laserPrefab: {fileID: 4525775786344350157, guid: 60b1b67d300b24c4889d43220708773e, type: 3}
   laserFirePoint: {fileID: 2646381055098626747}
   laserDamage: 22
   laserLength: 18
-  laserCastDuration: 1.65
-  laserSpawnMoment: 0.35
-  shieldDuration: 2.2
-  shieldCooldown: 8
+  laserCastDuration: 6.05
+  laserSpawnMoment: 0.55
+  laserCooldown: 12
+  shieldDuration: 2.6
+  postLaserShieldDelay: 3
+  shieldCooldown: 12
   maxBlockedHitsBeforeCounter: 3
   shieldTintColor: {r: 0.55, g: 0.88, b: 1, a: 1}
   shieldBlockSfx: {fileID: 0}
-  decisionCooldown: 0.95
+  decisionCooldown: 0.35
   enrageThreshold: 0.5
   animator: {fileID: 5698014732063150966}
   spriteRenderer: {fileID: 4939724004565062956}

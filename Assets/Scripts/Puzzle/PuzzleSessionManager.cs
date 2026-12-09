@@ -153,6 +153,26 @@ public class PuzzleSessionManager : MonoBehaviour
         HasReturnPosition = false;
     }
 
+    public void ResetRunForHubRespawn(int preservedGold)
+    {
+        if (preservedSegmentGenerator != null)
+        {
+            Destroy(preservedSegmentGenerator.gameObject);
+            preservedSegmentGenerator = null;
+        }
+
+        completedPuzzles.Clear();
+        activePuzzlePortal = null;
+        activePuzzleId = string.Empty;
+        HasReturnPosition = false;
+        ReturnSceneName = SkillTreeManager.DefaultRunSceneName;
+        LastPuzzleScene = string.Empty;
+        PersistentHealth = -1;
+        HasSyncedHealth = false;
+        PersistentCoins = Mathf.Max(0, preservedGold);
+        HasSyncedCoins = true;
+    }
+
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (HasSyncedCoins && CoinManager.Instance != null)

@@ -139,8 +139,9 @@ MonoBehaviour:
   hoverPatrolRadius: 3
   idleFlySpeed: 1.8
   chaseSpeed: 4
-  detectionRange: 8.5
-  loseTargetRange: 12.5
+  detectionRange: 7
+  loseTargetRange: 9.5
+  maxChaseDistanceFromSpawn: 11
   hoverBobAmplitude: 0.25
   hoverBobFrequency: 3
   attackRange: 1.55

@@ -143,7 +143,7 @@ Animator:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1968606744859405823}
-  m_Enabled: 1
+  m_Enabled: 0
   m_Avatar: {fileID: 0}
   m_Controller: {fileID: 9100000, guid: 4c74ebb8a0e66164481d9ab9003c8102, type: 2}
   m_CullingMode: 0
@@ -178,11 +178,16 @@ MonoBehaviour:
     m_Bits: 8
   attackPoint: {fileID: 2258639833349426776}
   attackRadius: 0.7
-  attackDamage: 25
+  attackDamage: 20
   enemyLayer:
     serializedVersion: 2
     m_Bits: 128
   rollSpeed: 8
+  rollBurstMultiplier: 1.22
+  rollEndMultiplier: 0.55
+  rollDuration: 0.38
+  rollCooldown: 0.65
+  rollInvulnerableDuration: 0.28
   crouchMoveSpeed: 2.6
   crouchHeightRatio: 0.56
   ceilingCheckPadding: 0.04
@@ -213,20 +218,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerChargedRangedSkill
   holdThresholdToCharge: 0.18
-  minRangedChargeTime: 1
-  maxChargeTime: 5
+  minRangedChargeTime: 0.7
+  maxChargeTime: 3
+  postFireCooldown: 0.65
   allowHoldAttackKey: 1
   attackHoldKey: 106
   dedicatedSkillKey: 113
   altSkillKey: 107
   allowRightMouse: 1
-  weakDamage: 30
-  midDamage: 75
-  ultimateDamage: 110
-  minSpeed: 11
-  maxSpeed: 18.5
-  minRange: 9
-  maxRange: 20
+  weakDamage: 26
+  midDamage: 58
+  ultimateDamage: 95
+  minSpeed: 12
+  maxSpeed: 19
+  minRange: 4.5
+  maxRange: 24
+  minArcScale: 0.85
+  maxArcScale: 2.75
+  useWhiteCrescentArcVfx: 1
   groundLayer:
     serializedVersion: 2
     m_Bits: 8

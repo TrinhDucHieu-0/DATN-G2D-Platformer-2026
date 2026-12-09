@@ -31,8 +31,9 @@ public class EnemyBatAI : MonoBehaviour, IEnemyAIController
     [SerializeField] private float hoverPatrolRadius = 3f;
     [SerializeField] private float idleFlySpeed = 1.8f;
     [SerializeField] private float chaseSpeed = 4.0f;
-    [SerializeField] private float detectionRange = 8.5f;
-    [SerializeField] private float loseTargetRange = 12.5f;
+    [SerializeField] private float detectionRange = 7.0f;
+    [SerializeField] private float loseTargetRange = 9.5f;
+    [SerializeField] private float maxChaseDistanceFromSpawn = 11f;
     [SerializeField] private float hoverBobAmplitude = 0.25f;
     [SerializeField] private float hoverBobFrequency = 3.0f;
 
@@ -275,7 +276,8 @@ public class EnemyBatAI : MonoBehaviour, IEnemyAIController
         }
 
         float dist = Vector2.Distance(transform.position, player.position);
-        if (dist > loseTargetRange)
+        float distFromHome = Vector2.Distance(transform.position, homePosition);
+        if (dist > loseTargetRange || distFromHome > maxChaseDistanceFromSpawn)
         {
             EnterState(BatState.IdleFly);
             return;

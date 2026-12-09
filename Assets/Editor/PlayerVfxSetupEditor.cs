@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -35,13 +33,17 @@ public static class PlayerVfxSetupEditor
             skill = root.AddComponent<PlayerChargedRangedSkill>();
 
         SerializedObject so = new SerializedObject(skill);
-        AssignSpriteArray(so, "chargeStage1Frames", "Assets/Tile/vfx/effects/arcane/arcane-cast/lit/grid/sprite-sheet.png");
-        AssignSpriteArray(so, "chargeStage2Frames", "Assets/Tile/vfx/effects/holy/holy-cast/lit/grid/sprite-sheet.png");
-        AssignSpriteArray(so, "maxReadyBurstFrames", "Assets/Tile/vfx/effects/melee/quickdraw-slash/lit/grid/sprite-sheet.png");
-        AssignSpriteArray(so, "weakProjectileFrames", "Assets/Tile/vfx/effects/projectiles/water-bolt-flight/lit/grid/sprite-sheet.png");
-        AssignSpriteArray(so, "strongProjectileFrames", "Assets/Tile/vfx/effects/projectiles/holy-lance-flight/lit/grid/sprite-sheet.png");
-        AssignSpriteArray(so, "ultimateProjectileFrames", "Assets/Tile/vfx/effects/projectiles/fireball-flight/lit/grid/sprite-sheet.png");
-        AssignSpriteArray(so, "impactFrames", "Assets/Tile/vfx/effects/projectiles/holy-lance-impact/lit/grid/sprite-sheet.png");
+        so.FindProperty("minRangedChargeTime").floatValue = 0.7f;
+        so.FindProperty("maxChargeTime").floatValue = 3.0f;
+        so.FindProperty("postFireCooldown").floatValue = 0.65f;
+        so.FindProperty("weakDamage").intValue = 26;
+        so.FindProperty("midDamage").intValue = 58;
+        so.FindProperty("ultimateDamage").intValue = 95;
+        so.FindProperty("minArcScale").floatValue = 0.85f;
+        so.FindProperty("maxArcScale").floatValue = 2.75f;
+        so.FindProperty("minRange").floatValue = 4.5f;
+        so.FindProperty("maxRange").floatValue = 24.0f;
+        so.FindProperty("useWhiteCrescentArcVfx").boolValue = true;
         so.ApplyModifiedPropertiesWithoutUndo();
 
         PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
@@ -65,34 +67,5 @@ public static class PlayerVfxSetupEditor
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
         }
-    }
-
-    private static void AssignSpriteArray(SerializedObject so, string propertyName, string assetPath)
-    {
-        UnityEngine.Object[] all = AssetDatabase.LoadAllAssetsAtPath(assetPath);
-        List<Sprite> sprites = new List<Sprite>();
-        foreach (UnityEngine.Object obj in all)
-        {
-            if (obj is Sprite sp)
-                sprites.Add(sp);
-        }
-
-        sprites.Sort((a, b) => ExtractIndex(a.name).CompareTo(ExtractIndex(b.name)));
-
-        SerializedProperty prop = so.FindProperty(propertyName);
-        if (prop == null)
-            return;
-
-        prop.arraySize = sprites.Count;
-        for (int i = 0; i < sprites.Count; i++)
-            prop.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
-    }
-
-    private static int ExtractIndex(string spriteName)
-    {
-        int underscore = spriteName.LastIndexOf('_');
-        if (underscore >= 0 && int.TryParse(spriteName.Substring(underscore + 1), out int idx))
-            return idx;
-        return 0;
     }
 }

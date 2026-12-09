@@ -37,6 +37,12 @@
                 player.Attack2AnimationEnd();
         }
 
+        public void CrouchAttackAnimationEnd()
+        {
+            if (player != null)
+                player.CrouchAttackAnimationEnd();
+        }
+
         public void RollAnimationEnd()
         {
             if (player != null)
