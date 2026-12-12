@@ -21,6 +21,15 @@ public class PuzzleSessionManager : MonoBehaviour
     public int PersistentHealth { get; private set; } = -1;
     public bool HasSyncedHealth { get; private set; }
 
+    public int PersistentPotions { get; private set; } = -1;
+    public bool HasSyncedPotions { get; private set; }
+
+    public int PersistentPuzzleBonusDamage { get; private set; }
+    public int PersistentPuzzleBonusMaxHp { get; private set; }
+
+    public float PersistentEnergy { get; private set; } = -1f;
+    public bool HasSyncedEnergy { get; private set; }
+
     private readonly HashSet<string> completedPuzzles = new HashSet<string>();
     private SegmentGenerator preservedSegmentGenerator;
     private PuzzlePortal activePuzzlePortal;
@@ -90,6 +99,15 @@ public class PuzzleSessionManager : MonoBehaviour
         {
             PersistentHealth = playerHealth.CurrentHealth;
             HasSyncedHealth = true;
+            PersistentPotions = playerHealth.ReservePotions;
+            HasSyncedPotions = true;
+
+            PlayerEnergy playerEnergy = playerHealth.GetComponent<PlayerEnergy>();
+            if (playerEnergy != null)
+            {
+                PersistentEnergy = playerEnergy.CurrentEnergy;
+                HasSyncedEnergy = true;
+            }
         }
     }
 
@@ -145,7 +163,44 @@ public class PuzzleSessionManager : MonoBehaviour
         {
             PersistentHealth = playerHealth.CurrentHealth;
             HasSyncedHealth = true;
+            PersistentPotions = playerHealth.ReservePotions;
+            HasSyncedPotions = true;
+
+            PlayerEnergy playerEnergy = playerHealth.GetComponent<PlayerEnergy>();
+            if (playerEnergy != null)
+            {
+                PersistentEnergy = playerEnergy.CurrentEnergy;
+                HasSyncedEnergy = true;
+            }
         }
+    }
+
+    public void SyncPlayerPotions(int potionCount)
+    {
+        PersistentPotions = Mathf.Max(0, potionCount);
+        HasSyncedPotions = true;
+    }
+
+    public void ResetPotionsSyncForNewRun()
+    {
+        PersistentPotions = -1;
+        HasSyncedPotions = false;
+        PersistentPuzzleBonusDamage = 0;
+        PersistentPuzzleBonusMaxHp = 0;
+        PersistentEnergy = -1f;
+        HasSyncedEnergy = false;
+    }
+
+    public void AddPuzzleBonusDamage(int bonus)
+    {
+        if (bonus > 0)
+            PersistentPuzzleBonusDamage += bonus;
+    }
+
+    public void AddPuzzleBonusMaxHp(int bonus)
+    {
+        if (bonus > 0)
+            PersistentPuzzleBonusMaxHp += bonus;
     }
 
     public void ClearReturnPosition()
@@ -169,6 +224,12 @@ public class PuzzleSessionManager : MonoBehaviour
         LastPuzzleScene = string.Empty;
         PersistentHealth = -1;
         HasSyncedHealth = false;
+        PersistentPotions = -1;
+        HasSyncedPotions = false;
+        PersistentPuzzleBonusDamage = 0;
+        PersistentPuzzleBonusMaxHp = 0;
+        PersistentEnergy = -1f;
+        HasSyncedEnergy = false;
         PersistentCoins = Mathf.Max(0, preservedGold);
         HasSyncedCoins = true;
     }
@@ -178,15 +239,6 @@ public class PuzzleSessionManager : MonoBehaviour
         if (HasSyncedCoins && CoinManager.Instance != null)
         {
             CoinManager.Instance.SetCoins(PersistentCoins);
-        }
-
-        if (HasSyncedHealth)
-        {
-            PlayerHealth playerHealth = FindPlayerHealth();
-            if (playerHealth != null && PersistentHealth > 0)
-            {
-                playerHealth.SetHealth(PersistentHealth);
-            }
         }
 
         if (preservedSegmentGenerator != null)
@@ -209,8 +261,42 @@ public class PuzzleSessionManager : MonoBehaviour
             PlayerKnightController player = FindFirstObjectByType<PlayerKnightController>();
             if (player != null)
             {
+                player.SetControlLocked(false);
                 player.TeleportToSafePosition(ReturnPosition);
                 Physics2D.SyncTransforms();
+            }
+        }
+
+        if (scene.name != SkillTreeManager.HubSceneName)
+        {
+            if (SkillTreeManager.Instance != null)
+                SkillTreeManager.Instance.ApplyBonusesToActivePlayer();
+
+            if (PersistentPuzzleBonusDamage > 0)
+            {
+                PlayerKnightController controller = FindFirstObjectByType<PlayerKnightController>();
+                if (controller != null)
+                    controller.AddBonusDamage(PersistentPuzzleBonusDamage);
+            }
+
+            PlayerHealth playerHealth = FindPlayerHealth();
+            if (playerHealth != null)
+            {
+                if (PersistentPuzzleBonusMaxHp > 0)
+                    playerHealth.IncreaseMaxHealth(PersistentPuzzleBonusMaxHp);
+
+                if (HasSyncedHealth && PersistentHealth > 0)
+                    playerHealth.SetHealth(PersistentHealth);
+
+                if (HasSyncedPotions && PersistentPotions >= 0)
+                    playerHealth.SetReservePotions(PersistentPotions);
+
+                if (HasSyncedEnergy && PersistentEnergy >= 0f)
+                {
+                    PlayerEnergy playerEnergy = playerHealth.GetComponent<PlayerEnergy>();
+                    if (playerEnergy != null)
+                        playerEnergy.SetEnergy(PersistentEnergy);
+                }
             }
         }
 

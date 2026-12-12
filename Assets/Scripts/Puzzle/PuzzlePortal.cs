@@ -70,7 +70,11 @@ public class PuzzlePortal : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (isCompleted || !other.CompareTag("Player"))
+        if (isCompleted || other == null)
+            return;
+
+        bool isPlayer = other.CompareTag("Player") || other.GetComponentInParent<PlayerHealth>() != null;
+        if (!isPlayer)
             return;
 
         isPlayerInside = true;
@@ -90,7 +94,11 @@ public class PuzzlePortal : MonoBehaviour
 
     private void OnTriggerExit2D(Collider2D other)
     {
-        if (isCompleted || !other.CompareTag("Player"))
+        if (isCompleted || other == null)
+            return;
+
+        bool isPlayer = other.CompareTag("Player") || other.GetComponentInParent<PlayerHealth>() != null;
+        if (!isPlayer)
             return;
 
         isPlayerInside = false;
@@ -115,9 +123,16 @@ public class PuzzlePortal : MonoBehaviour
         SegmentGenerator segmentGenerator = FindFirstObjectByType<SegmentGenerator>();
 
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
-        Vector3 returnPos = playerObj != null ? playerObj.transform.position : transform.position;
-        // Offset slightly left to avoid re-triggering immediately upon return
-        returnPos += Vector3.left * 2f;
+        Vector3 returnPos = transform.position + Vector3.left * 1.6f;
+        if (playerObj != null)
+        {
+            float approachSide = playerObj.transform.position.x >= transform.position.x ? 1f : -1f;
+            returnPos = new Vector3(
+                transform.position.x + approachSide * 1.6f,
+                Mathf.Max(playerObj.transform.position.y, transform.position.y - 0.1f),
+                0f
+            );
+        }
 
         session.SaveStateBeforeTransition(currentScene, returnPos, playerObj != null);
 

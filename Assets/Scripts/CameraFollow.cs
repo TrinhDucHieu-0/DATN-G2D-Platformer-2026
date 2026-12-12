@@ -133,6 +133,60 @@ public class CameraFollow : MonoBehaviour
         target = newTarget;
     }
 
+    public void SnapToTarget()
+    {
+        if (target == null)
+        {
+            GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+            if (playerObj != null)
+                target = playerObj.transform;
+        }
+
+        if (target == null)
+            return;
+
+        if (cam == null)
+            cam = GetComponent<Camera>();
+
+        Vector3 targetPosition = target.position + offset;
+
+        if (useBounds && cam != null)
+        {
+            float halfHeight = cam.orthographicSize;
+            float halfWidth = halfHeight * cam.aspect;
+
+            float effectiveMinY = minY;
+            float effectiveMaxY = maxY;
+            if (TryGetZoneBoundsAtX(target.position.x, out float zoneMinY, out float zoneMaxY))
+            {
+                smoothedMinY = zoneMinY;
+                smoothedMaxY = zoneMaxY;
+                zoneBoundsInitialized = true;
+                effectiveMinY = zoneMinY;
+                effectiveMaxY = zoneMaxY;
+            }
+
+            float minClampX = minX + halfWidth;
+            float maxClampX = maxX - halfWidth;
+            if (minClampX > maxClampX)
+            {
+                float midX = (minX + maxX) * 0.5f;
+                minClampX = midX;
+                maxClampX = midX;
+            }
+
+            float minClampY = effectiveMinY + halfHeight;
+            float maxClampY = effectiveMaxY - halfHeight;
+            if (minClampY > maxClampY)
+                maxClampY = minClampY;
+
+            targetPosition.x = Mathf.Clamp(targetPosition.x, minClampX, maxClampX);
+            targetPosition.y = Mathf.Clamp(targetPosition.y, minClampY, maxClampY);
+        }
+
+        transform.position = targetPosition;
+    }
+
     public void SetMinX(float value)
     {
         minX = value;

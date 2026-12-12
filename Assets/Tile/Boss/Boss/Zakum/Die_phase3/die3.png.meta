@@ -1,0 +1,1911 @@
+fileFormatVersion: 2
+guid: 5bc90bc7e56bc0a47a5713f134fe074d
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3138510821884332752
+    second: die3_0
+  - first:
+      213: -4420876315965550546
+    second: die3_1
+  - first:
+      213: 1972642253563480061
+    second: die3_2
+  - first:
+      213: -1095808028111833933
+    second: die3_3
+  - first:
+      213: -7946878237718482321
+    second: die3_4
+  - first:
+      213: 5853401693124991736
+    second: die3_5
+  - first:
+      213: 3657927613082549347
+    second: die3_6
+  - first:
+      213: 4223157871385015580
+    second: die3_7
+  - first:
+      213: -2185340922222159552
+    second: die3_8
+  - first:
+      213: -3143742489354492951
+    second: die3_9
+  - first:
+      213: 1142355015592776428
+    second: die3_10
+  - first:
+      213: -6415009684606120636
+    second: die3_11
+  - first:
+      213: 1965627632213888609
+    second: die3_12
+  - first:
+      213: -282042659956401586
+    second: die3_13
+  - first:
+      213: 4175253780405200878
+    second: die3_14
+  - first:
+      213: -5274307774360642110
+    second: die3_15
+  - first:
+      213: 6450047997475134078
+    second: die3_16
+  - first:
+      213: 2929620345590047516
+    second: die3_17
+  - first:
+      213: 1348005758166711662
+    second: die3_18
+  - first:
+      213: 3065090287808555625
+    second: die3_19
+  - first:
+      213: -5143435239428635889
+    second: die3_20
+  - first:
+      213: 6500514606525658362
+    second: die3_21
+  - first:
+      213: 1343272306163601629
+    second: die3_22
+  - first:
+      213: -2501019520929324647
+    second: die3_23
+  - first:
+      213: -4340692334438964826
+    second: die3_24
+  - first:
+      213: -921454669900404701
+    second: die3_25
+  - first:
+      213: 6656184759350053465
+    second: die3_26
+  - first:
+      213: 8413258761656428951
+    second: die3_27
+  - first:
+      213: -577222244765274497
+    second: die3_28
+  - first:
+      213: 7128524550111213256
+    second: die3_29
+  - first:
+      213: -3332736241235614299
+    second: die3_30
+  - first:
+      213: 3005450596060199905
+    second: die3_31
+  - first:
+      213: 8737927643501738033
+    second: die3_32
+  - first:
+      213: -3844234891937287122
+    second: die3_33
+  - first:
+      213: -1190945554843296320
+    second: die3_34
+  - first:
+      213: -3432910110974773647
+    second: die3_35
+  - first:
+      213: -1137314211915994296
+    second: die3_36
+  - first:
+      213: 8262803850711189560
+    second: die3_37
+  - first:
+      213: -5684044328342157738
+    second: die3_38
+  - first:
+      213: 8034483042850048694
+    second: die3_39
+  - first:
+      213: 100851593951063878
+    second: die3_40
+  - first:
+      213: -4062238063424354932
+    second: die3_41
+  - first:
+      213: 5855838464261738474
+    second: die3_42
+  - first:
+      213: 6451193388449326756
+    second: die3_43
+  - first:
+      213: 3801721298446176977
+    second: die3_44
+  - first:
+      213: -3332979391853958901
+    second: die3_45
+  - first:
+      213: 988494726407058750
+    second: die3_46
+  - first:
+      213: 6578692805489322540
+    second: die3_47
+  - first:
+      213: -8614745210203188491
+    second: die3_48
+  - first:
+      213: 7713501074098670404
+    second: die3_49
+  - first:
+      213: 3962901365136776287
+    second: die3_50
+  - first:
+      213: -8880409485657316956
+    second: die3_51
+  - first:
+      213: 5582495225514131621
+    second: die3_52
+  - first:
+      213: 9007426672321894082
+    second: die3_53
+  - first:
+      213: -4161875009973032286
+    second: die3_54
+  - first:
+      213: -5409137060562608254
+    second: die3_55
+  - first:
+      213: 6931140709706709435
+    second: die3_56
+  - first:
+      213: -5884620389471627502
+    second: die3_57
+  - first:
+      213: -3192675555834647977
+    second: die3_58
+  - first:
+      213: 7174295463569367077
+    second: die3_59
+  - first:
+      213: 5445669411920807605
+    second: die3_60
+  - first:
+      213: -5140209749347693158
+    second: die3_61
+  - first:
+      213: 1347046895118450666
+    second: die3_62
+  - first:
+      213: 8370964342733679195
+    second: die3_63
+  - first:
+      213: 4312390037146316685
+    second: die3_64
+  - first:
+      213: 8761477713362049265
+    second: die3_65
+  - first:
+      213: -7700596059769005349
+    second: die3_66
+  - first:
+      213: 2653063132859141967
+    second: die3_67
+  - first:
+      213: -8260183637039725710
+    second: die3_68
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.29}
+  spritePixelsToUnits: 280
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: die3_0
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 1975
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0357dd93905c174d0800000000000000
+      internalID: -3138510821884332752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_1
+      rect:
+        serializedVersion: 2
+        x: 881
+        y: 1661
+        width: 223
+        height: 327
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e209fe6d964e5a2c0800000000000000
+      internalID: -4420876315965550546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_2
+      rect:
+        serializedVersion: 2
+        x: 11
+        y: 0
+        width: 1908
+        height: 1669
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df7c3989dab306b10800000000000000
+      internalID: 1972642253563480061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_3
+      rect:
+        serializedVersion: 2
+        x: 791
+        y: 1609
+        width: 131
+        height: 123
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b47f5e7768eac0f0800000000000000
+      internalID: -1095808028111833933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_4
+      rect:
+        serializedVersion: 2
+        x: 902
+        y: 1634
+        width: 31
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f62f18fd85407b190800000000000000
+      internalID: -7946878237718482321
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_5
+      rect:
+        serializedVersion: 2
+        x: 958
+        y: 1636
+        width: 30
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fa9266c3d57b3150800000000000000
+      internalID: 5853401693124991736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_6
+      rect:
+        serializedVersion: 2
+        x: 964
+        y: 1660
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36cb0e798c193c230800000000000000
+      internalID: 3657927613082549347
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_7
+      rect:
+        serializedVersion: 2
+        x: 974
+        y: 1603
+        width: 39
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c157c4275bbab9a30800000000000000
+      internalID: 4223157871385015580
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_8
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 1572
+        width: 78
+        height: 51
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 049d2d9720c1ca1e0800000000000000
+      internalID: -2185340922222159552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_9
+      rect:
+        serializedVersion: 2
+        x: 1036
+        y: 1621
+        width: 37
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e329b8bcde2f54d0800000000000000
+      internalID: -3143742489354492951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_10
+      rect:
+        serializedVersion: 2
+        x: 1073
+        y: 1605
+        width: 58
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce21bcf85d57adf00800000000000000
+      internalID: 1142355015592776428
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_11
+      rect:
+        serializedVersion: 2
+        x: 851
+        y: 1560
+        width: 44
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44d8c561eae49f6a0800000000000000
+      internalID: -6415009684606120636
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_12
+      rect:
+        serializedVersion: 2
+        x: 902
+        y: 1584
+        width: 63
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16e0dcacaef474b10800000000000000
+      internalID: 1965627632213888609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_13
+      rect:
+        serializedVersion: 2
+        x: 952
+        y: 1511
+        width: 151
+        height: 92
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4adac1f1bbf51cf0800000000000000
+      internalID: -282042659956401586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_14
+      rect:
+        serializedVersion: 2
+        x: 884
+        y: 1538
+        width: 60
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee7a82c113b71f930800000000000000
+      internalID: 4175253780405200878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_15
+      rect:
+        serializedVersion: 2
+        x: 891
+        y: 1486
+        width: 45
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cd17211605edc6b0800000000000000
+      internalID: -5274307774360642110
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_16
+      rect:
+        serializedVersion: 2
+        x: 926
+        y: 1466
+        width: 39
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7a99b9da7c238950800000000000000
+      internalID: 6450047997475134078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_17
+      rect:
+        serializedVersion: 2
+        x: 942
+        y: 1497
+        width: 46
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c13e6a9be2a18a820800000000000000
+      internalID: 2929620345590047516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_18
+      rect:
+        serializedVersion: 2
+        x: 866
+        y: 1269
+        width: 63
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6d35b2581415b210800000000000000
+      internalID: 1348005758166711662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_19
+      rect:
+        serializedVersion: 2
+        x: 928
+        y: 1288
+        width: 44
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96a24519063698a20800000000000000
+      internalID: 3065090287808555625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_20
+      rect:
+        serializedVersion: 2
+        x: 996
+        y: 1267
+        width: 46
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0341ac96e8de98b0800000000000000
+      internalID: -5143435239428635889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_21
+      rect:
+        serializedVersion: 2
+        x: 1025
+        y: 1307
+        width: 33
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af4333be797763a50800000000000000
+      internalID: 6500514606525658362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_22
+      rect:
+        serializedVersion: 2
+        x: 898
+        y: 1231
+        width: 27
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd05085ab0344a210800000000000000
+      internalID: 1343272306163601629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_23
+      rect:
+        serializedVersion: 2
+        x: 916
+        y: 1238
+        width: 67
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 991a0b62ff79a4dd0800000000000000
+      internalID: -2501019520929324647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_24
+      rect:
+        serializedVersion: 2
+        x: 1036
+        y: 1239
+        width: 83
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a1218ed153c2c3c0800000000000000
+      internalID: -4340692334438964826
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_25
+      rect:
+        serializedVersion: 2
+        x: 1899
+        y: 505
+        width: 34
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32826fb1cd55633f0800000000000000
+      internalID: -921454669900404701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_26
+      rect:
+        serializedVersion: 2
+        x: 1909
+        y: 424
+        width: 30
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95acd6cc5c48f5c50800000000000000
+      internalID: 6656184759350053465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_27
+      rect:
+        serializedVersion: 2
+        x: 1944
+        y: 407
+        width: 35
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79969f3b446e1c470800000000000000
+      internalID: 8413258761656428951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_28
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 258
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7eef483d6b4df7f0800000000000000
+      internalID: -577222244765274497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_29
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 267
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c6b70e4f4b9de260800000000000000
+      internalID: 7128524550111213256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_30
+      rect:
+        serializedVersion: 2
+        x: 67
+        y: 245
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a5a413db0ebfb1d0800000000000000
+      internalID: -3332736241235614299
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_31
+      rect:
+        serializedVersion: 2
+        x: 1903
+        y: 95
+        width: 50
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1eb7720c46185b920800000000000000
+      internalID: 3005450596060199905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_32
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 26
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 138bcff65ea534970800000000000000
+      internalID: 8737927643501738033
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_33
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 22
+        width: 19
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e247ae0cbb886aac0800000000000000
+      internalID: -3844234891937287122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_34
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 17
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0cd1cb8e359e87fe0800000000000000
+      internalID: -1190945554843296320
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_35
+      rect:
+        serializedVersion: 2
+        x: 216
+        y: 20
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1767081417adb50d0800000000000000
+      internalID: -3432910110974773647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_36
+      rect:
+        serializedVersion: 2
+        x: 229
+        y: 22
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 84b6eb000c27730f0800000000000000
+      internalID: -1137314211915994296
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_37
+      rect:
+        serializedVersion: 2
+        x: 234
+        y: 14
+        width: 10
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 838ce52f2506ba270800000000000000
+      internalID: 8262803850711189560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_38
+      rect:
+        serializedVersion: 2
+        x: 621
+        y: 20
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65687997cc73e11b0800000000000000
+      internalID: -5684044328342157738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_39
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 22
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ba0afa42c7308f60800000000000000
+      internalID: 8034483042850048694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_40
+      rect:
+        serializedVersion: 2
+        x: 637
+        y: 25
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64f2c788dfb466100800000000000000
+      internalID: 100851593951063878
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_41
+      rect:
+        serializedVersion: 2
+        x: 656
+        y: 14
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c854584010800a7c0800000000000000
+      internalID: -4062238063424354932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_42
+      rect:
+        serializedVersion: 2
+        x: 664
+        y: 22
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aefc364ce0e144150800000000000000
+      internalID: 5855838464261738474
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_43
+      rect:
+        serializedVersion: 2
+        x: 682
+        y: 18
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a6eed7f43e378950800000000000000
+      internalID: 6451193388449326756
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_44
+      rect:
+        serializedVersion: 2
+        x: 692
+        y: 16
+        width: 25
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d2dbe8e06d62c430800000000000000
+      internalID: 3801721298446176977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_45
+      rect:
+        serializedVersion: 2
+        x: 704
+        y: 5
+        width: 28
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b09e8d8e6e0eeb1d0800000000000000
+      internalID: -3332979391853958901
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_46
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 12
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e35f6d567b6d7bd00800000000000000
+      internalID: 988494726407058750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_47
+      rect:
+        serializedVersion: 2
+        x: 726
+        y: 21
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2aeb9d40463c4b50800000000000000
+      internalID: 6578692805489322540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_48
+      rect:
+        serializedVersion: 2
+        x: 728
+        y: 17
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f2575bcfd6427880800000000000000
+      internalID: -8614745210203188491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_49
+      rect:
+        serializedVersion: 2
+        x: 735
+        y: 20
+        width: 21
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44bce38eb5cdb0b60800000000000000
+      internalID: 7713501074098670404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_50
+      rect:
+        serializedVersion: 2
+        x: 741
+        y: 18
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5c53e49bcd0ff630800000000000000
+      internalID: 3962901365136776287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_51
+      rect:
+        serializedVersion: 2
+        x: 748
+        y: 15
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a1e26b8f9272c480800000000000000
+      internalID: -8880409485657316956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_52
+      rect:
+        serializedVersion: 2
+        x: 753
+        y: 21
+        width: 18
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a0851d84d1097d40800000000000000
+      internalID: 5582495225514131621
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_53
+      rect:
+        serializedVersion: 2
+        x: 1505
+        y: 18
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c61028c5dec00d70800000000000000
+      internalID: 9007426672321894082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_54
+      rect:
+        serializedVersion: 2
+        x: 1511
+        y: 14
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2aa6bfe9abc0e36c0800000000000000
+      internalID: -4161875009973032286
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_55
+      rect:
+        serializedVersion: 2
+        x: 1524
+        y: 23
+        width: 18
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28fd3c39082eee4b0800000000000000
+      internalID: -5409137060562608254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_56
+      rect:
+        serializedVersion: 2
+        x: 1551
+        y: 22
+        width: 16
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb93152b0cb503060800000000000000
+      internalID: 6931140709706709435
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_57
+      rect:
+        serializedVersion: 2
+        x: 1575
+        y: 19
+        width: 14
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 217d58f0fe0a55ea0800000000000000
+      internalID: -5884620389471627502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_58
+      rect:
+        serializedVersion: 2
+        x: 1582
+        y: 27
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75a276b5f7651b3d0800000000000000
+      internalID: -3192675555834647977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_59
+      rect:
+        serializedVersion: 2
+        x: 1585
+        y: 11
+        width: 9
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 520afbb86b7309360800000000000000
+      internalID: 7174295463569367077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_60
+      rect:
+        serializedVersion: 2
+        x: 1590
+        y: 20
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b600cd4a77e29b40800000000000000
+      internalID: 5445669411920807605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_61
+      rect:
+        serializedVersion: 2
+        x: 1593
+        y: 23
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9d812b877e4aa8b0800000000000000
+      internalID: -5140209749347693158
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_62
+      rect:
+        serializedVersion: 2
+        x: 1597
+        y: 21
+        width: 23
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aeff35f930ca1b210800000000000000
+      internalID: 1347046895118450666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_63
+      rect:
+        serializedVersion: 2
+        x: 1615
+        y: 19
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5a2a1ce7b3ab2470800000000000000
+      internalID: 8370964342733679195
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_64
+      rect:
+        serializedVersion: 2
+        x: 2021
+        y: 25
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8f2a0904efa8db30800000000000000
+      internalID: 4312390037146316685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_65
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 12
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f8527c5f85079970800000000000000
+      internalID: 8761477713362049265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_66
+      rect:
+        serializedVersion: 2
+        x: 689
+        y: 7
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bda12b2eeacf12590800000000000000
+      internalID: -7700596059769005349
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_67
+      rect:
+        serializedVersion: 2
+        x: 1525
+        y: 5
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4f01c0ecd291d420800000000000000
+      internalID: 2653063132859141967
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die3_68
+      rect:
+        serializedVersion: 2
+        x: 1572
+        y: 11
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 273c0c61fbeed5d80800000000000000
+      internalID: -8260183637039725710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      die3_0: -3138510821884332752
+      die3_1: -4420876315965550546
+      die3_10: 1142355015592776428
+      die3_11: -6415009684606120636
+      die3_12: 1965627632213888609
+      die3_13: -282042659956401586
+      die3_14: 4175253780405200878
+      die3_15: -5274307774360642110
+      die3_16: 6450047997475134078
+      die3_17: 2929620345590047516
+      die3_18: 1348005758166711662
+      die3_19: 3065090287808555625
+      die3_2: 1972642253563480061
+      die3_20: -5143435239428635889
+      die3_21: 6500514606525658362
+      die3_22: 1343272306163601629
+      die3_23: -2501019520929324647
+      die3_24: -4340692334438964826
+      die3_25: -921454669900404701
+      die3_26: 6656184759350053465
+      die3_27: 8413258761656428951
+      die3_28: -577222244765274497
+      die3_29: 7128524550111213256
+      die3_3: -1095808028111833933
+      die3_30: -3332736241235614299
+      die3_31: 3005450596060199905
+      die3_32: 8737927643501738033
+      die3_33: -3844234891937287122
+      die3_34: -1190945554843296320
+      die3_35: -3432910110974773647
+      die3_36: -1137314211915994296
+      die3_37: 8262803850711189560
+      die3_38: -5684044328342157738
+      die3_39: 8034483042850048694
+      die3_4: -7946878237718482321
+      die3_40: 100851593951063878
+      die3_41: -4062238063424354932
+      die3_42: 5855838464261738474
+      die3_43: 6451193388449326756
+      die3_44: 3801721298446176977
+      die3_45: -3332979391853958901
+      die3_46: 988494726407058750
+      die3_47: 6578692805489322540
+      die3_48: -8614745210203188491
+      die3_49: 7713501074098670404
+      die3_5: 5853401693124991736
+      die3_50: 3962901365136776287
+      die3_51: -8880409485657316956
+      die3_52: 5582495225514131621
+      die3_53: 9007426672321894082
+      die3_54: -4161875009973032286
+      die3_55: -5409137060562608254
+      die3_56: 6931140709706709435
+      die3_57: -5884620389471627502
+      die3_58: -3192675555834647977
+      die3_59: 7174295463569367077
+      die3_6: 3657927613082549347
+      die3_60: 5445669411920807605
+      die3_61: -5140209749347693158
+      die3_62: 1347046895118450666
+      die3_63: 8370964342733679195
+      die3_64: 4312390037146316685
+      die3_65: 8761477713362049265
+      die3_66: -7700596059769005349
+      die3_67: 2653063132859141967
+      die3_68: -8260183637039725710
+      die3_7: 4223157871385015580
+      die3_8: -2185340922222159552
+      die3_9: -3143742489354492951
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

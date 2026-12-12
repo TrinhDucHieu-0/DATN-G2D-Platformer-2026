@@ -44,7 +44,12 @@ public class PlayerChargedRangedSkill : MonoBehaviour
     [SerializeField] private Sprite[] ultimateProjectileFrames;
     [SerializeField] private Sprite[] impactFrames;
 
+    [Header("Energy Cost")]
+    [SerializeField] private int minRangedEnergyCost = 30;
+    [SerializeField] private int maxRangedEnergyCost = 60;
+
     private PlayerKnightController controller;
+    private PlayerEnergy playerEnergy;
     private SpriteRenderer playerSpriteRenderer;
     private AudioSource audioSource;
     private AudioClip chargeTickClip;
@@ -75,6 +80,11 @@ public class PlayerChargedRangedSkill : MonoBehaviour
 
     public bool HandlesAttackKey => allowHoldAttackKey;
     public bool IsCharging => isChargingStance;
+    public float ChargeNormalized => isChargingStance && maxChargeTime > 0f ? Mathf.Clamp01(holdDuration / maxChargeTime) : 0f;
+    public float CooldownTotal => postFireCooldown;
+    public float CooldownRemaining => Mathf.Max(0f, nextChargeAllowedTime - Time.time);
+    public int MinRangedEnergyCost => minRangedEnergyCost;
+    public int MaxRangedEnergyCost => maxRangedEnergyCost;
 
     public void ApplySkillTreeBonuses(int bonusDamage, float chargeTimeMultiplier, float bonusRange)
     {
@@ -101,6 +111,7 @@ public class PlayerChargedRangedSkill : MonoBehaviour
     private void Awake()
     {
         controller = GetComponent<PlayerKnightController>();
+        playerEnergy = GetComponent<PlayerEnergy>() ?? gameObject.AddComponent<PlayerEnergy>();
         playerSpriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
         audioSource = gameObject.AddComponent<AudioSource>();
@@ -115,6 +126,9 @@ public class PlayerChargedRangedSkill : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale <= 0f)
+            return;
+
         if (controller == null || controller.IsDead || controller.IsControlLocked)
         {
             CancelChargeIfActive();
@@ -131,6 +145,16 @@ public class PlayerChargedRangedSkill : MonoBehaviour
 
         if (!isChargingStance && holdDuration >= holdThresholdToEnterCharge())
         {
+            bool hasEnergy = playerEnergy == null || playerEnergy.CanAfford(minRangedEnergyCost);
+            if (!hasEnergy)
+            {
+                if (activeInputType != 1)
+                    PuzzleToastBanner.Show($"Thiếu Nội năng để tụ Kiếm khí! (Cần {minRangedEnergyCost})", new Color(1f, 0.84f, 0.30f), 1.1f);
+                isHoldingInput = false;
+                activeInputType = 0;
+                return;
+            }
+
             if (Time.time >= nextChargeAllowedTime && controller.IsGrounded && !controller.IsBusy && !controller.IsCrouching)
             {
                 EnterChargeStance();
@@ -214,6 +238,8 @@ public class PlayerChargedRangedSkill : MonoBehaviour
     {
         isChargingStance = true;
         controller.SetChargingState(true);
+        if (playerEnergy != null)
+            playerEnergy.SetRegenPaused(true);
 
         // Pose knight with sword raised (frame 0 of Attack clip)
         Animator anim = controller.PlayerAnimator;
@@ -239,6 +265,8 @@ public class PlayerChargedRangedSkill : MonoBehaviour
         activeInputType = 0;
 
         RestoreAnimatorAndHideVfx();
+        if (playerEnergy != null)
+            playerEnergy.SetRegenPaused(false);
 
         if (wasCharging)
             controller.SetChargingState(false);
@@ -262,6 +290,12 @@ public class PlayerChargedRangedSkill : MonoBehaviour
         bool isUltimate = chargeSeconds >= maxChargeTime;
 
         nextChargeAllowedTime = Time.time + postFireCooldown;
+
+        if (playerEnergy != null)
+        {
+            int desiredEnergyCost = Mathf.RoundToInt(Mathf.Lerp(minRangedEnergyCost, maxRangedEnergyCost, t));
+            playerEnergy.ConsumeUpTo(Mathf.Max(minRangedEnergyCost, desiredEnergyCost));
+        }
 
         int dmg;
         if (isUltimate)
@@ -470,6 +504,8 @@ public class PlayerChargedRangedSkill : MonoBehaviour
         isChargingStance = false;
         activeInputType = 0;
         RestoreAnimatorAndHideVfx();
+        if (playerEnergy != null)
+            playerEnergy.SetRegenPaused(false);
         if (controller != null)
             controller.SetChargingState(false);
     }

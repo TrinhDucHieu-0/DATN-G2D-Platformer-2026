@@ -89,10 +89,25 @@ public class PuzzleRewardItem : MonoBehaviour
                 PlayerHealth hp = other.GetComponentInParent<PlayerHealth>();
                 if (hp != null)
                 {
-                    hp.Heal(value);
+                    if (hp.CurrentHealth < hp.MaxHealth)
+                    {
+                        hp.Heal(value);
+                        popupMessage = $"+{value} HP (Bình Máu Cổ)";
+                    }
+                    else if (hp.TryAddReservePotion(1) > 0)
+                    {
+                        popupMessage = $"+1 Bình Máu Dự Trữ ({hp.ReservePotions}/{hp.MaxReservePotions})";
+                    }
+                    else
+                    {
+                        popupMessage = $"+{value} HP (Bình Máu Cổ)";
+                    }
                     PuzzleSessionManager.GetOrCreate().SaveCurrentPlayerHealth();
                 }
-                popupMessage = $"+{value} HP (Bình Máu Cổ)";
+                else
+                {
+                    popupMessage = $"+{value} HP (Bình Máu Cổ)";
+                }
                 break;
             }
             case RewardKind.GoldPouch:
@@ -106,6 +121,7 @@ public class PuzzleRewardItem : MonoBehaviour
                 PlayerKnightController controller = other.GetComponentInParent<PlayerKnightController>();
                 if (controller != null)
                     controller.AddBonusDamage(value);
+                PuzzleSessionManager.GetOrCreate().AddPuzzleBonusDamage(value);
                 popupMessage = $"+{value} Sát Thương Kiếm (Ấn Ký Sức Mạnh)";
                 break;
             }
@@ -117,6 +133,7 @@ public class PuzzleRewardItem : MonoBehaviour
                     hp.IncreaseMaxHealth(value);
                     PuzzleSessionManager.GetOrCreate().SaveCurrentPlayerHealth();
                 }
+                PuzzleSessionManager.GetOrCreate().AddPuzzleBonusMaxHp(value);
                 popupMessage = $"+{value} HP Tối Đa (Ngọc Sinh Mệnh)";
                 break;
             }

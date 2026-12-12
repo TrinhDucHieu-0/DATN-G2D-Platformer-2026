@@ -1,0 +1,1443 @@
+fileFormatVersion: 2
+guid: 8f9aa11f6849bac4b8a384208e76a7f5
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 929839552471761382
+    second: die9_0
+  - first:
+      213: -6655805699033176281
+    second: die9_1
+  - first:
+      213: 8549580234721236537
+    second: die9_2
+  - first:
+      213: -2923079909364502681
+    second: die9_3
+  - first:
+      213: -5372899540881550482
+    second: die9_4
+  - first:
+      213: -7851510119658416284
+    second: die9_5
+  - first:
+      213: 8543521738467781339
+    second: die9_6
+  - first:
+      213: 3535214410716987762
+    second: die9_7
+  - first:
+      213: 1760459200437489359
+    second: die9_8
+  - first:
+      213: -1879379642390704192
+    second: die9_9
+  - first:
+      213: 1189864548336223499
+    second: die9_10
+  - first:
+      213: 786845713805448232
+    second: die9_11
+  - first:
+      213: 825283824137746818
+    second: die9_12
+  - first:
+      213: 8591639242159879951
+    second: die9_13
+  - first:
+      213: -4746536074248599698
+    second: die9_14
+  - first:
+      213: -5755781406091701495
+    second: die9_15
+  - first:
+      213: -4211233425768565925
+    second: die9_16
+  - first:
+      213: 4580055531915224635
+    second: die9_17
+  - first:
+      213: 6060033209625401950
+    second: die9_18
+  - first:
+      213: 349841985378075539
+    second: die9_19
+  - first:
+      213: -2836225952129952047
+    second: die9_20
+  - first:
+      213: 5762856466088502991
+    second: die9_21
+  - first:
+      213: 8413968757114435726
+    second: die9_22
+  - first:
+      213: 2584528679181749634
+    second: die9_23
+  - first:
+      213: -6572529347030596783
+    second: die9_24
+  - first:
+      213: -7664297029110756908
+    second: die9_25
+  - first:
+      213: 1965958743600861882
+    second: die9_26
+  - first:
+      213: -3317120030063441268
+    second: die9_27
+  - first:
+      213: 9105079642237254359
+    second: die9_28
+  - first:
+      213: -7772634478980639140
+    second: die9_29
+  - first:
+      213: 4622658408117683762
+    second: die9_30
+  - first:
+      213: -6741039202072198983
+    second: die9_31
+  - first:
+      213: 1927006813353694173
+    second: die9_32
+  - first:
+      213: 4063720582288789648
+    second: die9_33
+  - first:
+      213: -2632178898762055783
+    second: die9_34
+  - first:
+      213: -3084278002485363551
+    second: die9_35
+  - first:
+      213: 4099392698304472925
+    second: die9_36
+  - first:
+      213: -6838638323292177937
+    second: die9_37
+  - first:
+      213: -1678659529522830078
+    second: die9_38
+  - first:
+      213: -3867603934905511002
+    second: die9_39
+  - first:
+      213: -7601961304101089165
+    second: die9_40
+  - first:
+      213: -1513838947647586333
+    second: die9_41
+  - first:
+      213: 2696588920389933803
+    second: die9_42
+  - first:
+      213: 1159058845582239944
+    second: die9_43
+  - first:
+      213: 8298919086450801035
+    second: die9_44
+  - first:
+      213: -2643629166622762910
+    second: die9_45
+  - first:
+      213: 5568005657729593210
+    second: die9_46
+  - first:
+      213: 7372185616870862748
+    second: die9_47
+  - first:
+      213: 2631981236377887429
+    second: die9_48
+  - first:
+      213: -567959553484887271
+    second: die9_49
+  - first:
+      213: 8925320008610610084
+    second: die9_50
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.29}
+  spritePixelsToUnits: 280
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: die9_0
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 0
+        width: 1838
+        height: 1668
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e1003f752477ec00800000000000000
+      internalID: 929839552471761382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_1
+      rect:
+        serializedVersion: 2
+        x: 811
+        y: 1017
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7276b1f0bf3d1a3a0800000000000000
+      internalID: -6655805699033176281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_2
+      rect:
+        serializedVersion: 2
+        x: 868
+        y: 1020
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93692450de536a670800000000000000
+      internalID: 8549580234721236537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_3
+      rect:
+        serializedVersion: 2
+        x: 948
+        y: 1024
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76f6f304f422f67d0800000000000000
+      internalID: -2923079909364502681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_4
+      rect:
+        serializedVersion: 2
+        x: 941
+        y: 1013
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6355eb9550af65b0800000000000000
+      internalID: -5372899540881550482
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_5
+      rect:
+        serializedVersion: 2
+        x: 1840
+        y: 298
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 467106f2525d90390800000000000000
+      internalID: -7851510119658416284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_6
+      rect:
+        serializedVersion: 2
+        x: 1841
+        y: 276
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bda233071cfa09670800000000000000
+      internalID: 8543521738467781339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_7
+      rect:
+        serializedVersion: 2
+        x: 1838
+        y: 215
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 271c0a3b6ca9f0130800000000000000
+      internalID: 3535214410716987762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_8
+      rect:
+        serializedVersion: 2
+        x: 1903
+        y: 95
+        width: 50
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fce05a3c0586e6810800000000000000
+      internalID: 1760459200437489359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_9
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 32
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0cf83313c2a1be5e0800000000000000
+      internalID: -1879379642390704192
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_10
+      rect:
+        serializedVersion: 2
+        x: 318
+        y: 29
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b054966a08f338010800000000000000
+      internalID: 1189864548336223499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_11
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 32
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 824996002007bea00800000000000000
+      internalID: 786845713805448232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_12
+      rect:
+        serializedVersion: 2
+        x: 919
+        y: 24
+        width: 24
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2893b98f34ff37b00800000000000000
+      internalID: 825283824137746818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_13
+      rect:
+        serializedVersion: 2
+        x: 927
+        y: 23
+        width: 11
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f07fe3bce52ab3770800000000000000
+      internalID: 8591639242159879951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_14
+      rect:
+        serializedVersion: 2
+        x: 932
+        y: 7
+        width: 22
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e67c5d4b69ae02eb0800000000000000
+      internalID: -4746536074248599698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_15
+      rect:
+        serializedVersion: 2
+        x: 942
+        y: 31
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9031b1d7e4b5f10b0800000000000000
+      internalID: -5755781406091701495
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_16
+      rect:
+        serializedVersion: 2
+        x: 953
+        y: 30
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5330d6e281be85c0800000000000000
+      internalID: -4211233425768565925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_17
+      rect:
+        serializedVersion: 2
+        x: 963
+        y: 26
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b36ae577d30af8f30800000000000000
+      internalID: 4580055531915224635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_18
+      rect:
+        serializedVersion: 2
+        x: 985
+        y: 25
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5adac2c810991450800000000000000
+      internalID: 6060033209625401950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_19
+      rect:
+        serializedVersion: 2
+        x: 988
+        y: 23
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3934af1ae63ead400800000000000000
+      internalID: 349841985378075539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_20
+      rect:
+        serializedVersion: 2
+        x: 993
+        y: 32
+        width: 24
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d6dc840683b3a8d0800000000000000
+      internalID: -2836225952129952047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_21
+      rect:
+        serializedVersion: 2
+        x: 1001
+        y: 20
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc6a4c84c67c9ff40800000000000000
+      internalID: 5762856466088502991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_22
+      rect:
+        serializedVersion: 2
+        x: 1017
+        y: 28
+        width: 9
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e887a07610c64c470800000000000000
+      internalID: 8413968757114435726
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_23
+      rect:
+        serializedVersion: 2
+        x: 1020
+        y: 22
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28d007ae3271ed320800000000000000
+      internalID: 2584528679181749634
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_24
+      rect:
+        serializedVersion: 2
+        x: 1063
+        y: 29
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1534962b16fa9c4a0800000000000000
+      internalID: -6572529347030596783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_25
+      rect:
+        serializedVersion: 2
+        x: 1362
+        y: 32
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d985ce8572f2a590800000000000000
+      internalID: -7664297029110756908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_26
+      rect:
+        serializedVersion: 2
+        x: 1377
+        y: 15
+        width: 19
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab2176baf0d784b10800000000000000
+      internalID: 1965958743600861882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_27
+      rect:
+        serializedVersion: 2
+        x: 1393
+        y: 26
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8a4cb258e837f1d0800000000000000
+      internalID: -3317120030063441268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_28
+      rect:
+        serializedVersion: 2
+        x: 1397
+        y: 23
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7da313f91bdbb5e70800000000000000
+      internalID: 9105079642237254359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_29
+      rect:
+        serializedVersion: 2
+        x: 1407
+        y: 27
+        width: 10
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c56d76f5f1e022490800000000000000
+      internalID: -7772634478980639140
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_30
+      rect:
+        serializedVersion: 2
+        x: 1414
+        y: 34
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 236c3dd845bf62040800000000000000
+      internalID: 4622658408117683762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_31
+      rect:
+        serializedVersion: 2
+        x: 1414
+        y: 20
+        width: 18
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b0018faf840372a0800000000000000
+      internalID: -6741039202072198983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_32
+      rect:
+        serializedVersion: 2
+        x: 1427
+        y: 20
+        width: 35
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd354bdac7a1eba10800000000000000
+      internalID: 1927006813353694173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_33
+      rect:
+        serializedVersion: 2
+        x: 1438
+        y: 23
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09054cdc65c356830800000000000000
+      internalID: 4063720582288789648
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_34
+      rect:
+        serializedVersion: 2
+        x: 1456
+        y: 31
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99f320acc3f987bd0800000000000000
+      internalID: -2632178898762055783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_35
+      rect:
+        serializedVersion: 2
+        x: 1462
+        y: 33
+        width: 10
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1acfe497f717235d0800000000000000
+      internalID: -3084278002485363551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_36
+      rect:
+        serializedVersion: 2
+        x: 1469
+        y: 30
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d57a44980f7f3e830800000000000000
+      internalID: 4099392698304472925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_37
+      rect:
+        serializedVersion: 2
+        x: 1473
+        y: 17
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe9fbc87da64811a0800000000000000
+      internalID: -6838638323292177937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_38
+      rect:
+        serializedVersion: 2
+        x: 1477
+        y: 30
+        width: 21
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 205a7f34d0434b8e0800000000000000
+      internalID: -1678659529522830078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_39
+      rect:
+        serializedVersion: 2
+        x: 1487
+        y: 27
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a3dd0076b2835ac0800000000000000
+      internalID: -3867603934905511002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_40
+      rect:
+        serializedVersion: 2
+        x: 2025
+        y: 26
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3701ac88878608690800000000000000
+      internalID: -7601961304101089165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_41
+      rect:
+        serializedVersion: 2
+        x: 966
+        y: 17
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ef705e6f73cdfae0800000000000000
+      internalID: -1513838947647586333
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_42
+      rect:
+        serializedVersion: 2
+        x: 981
+        y: 8
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bea981106553c6520800000000000000
+      internalID: 2696588920389933803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_43
+      rect:
+        serializedVersion: 2
+        x: 983
+        y: 19
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c824bc01edc51010800000000000000
+      internalID: 1159058845582239944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_44
+      rect:
+        serializedVersion: 2
+        x: 1397
+        y: 20
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b89fb9780feab2370800000000000000
+      internalID: 8298919086450801035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_45
+      rect:
+        serializedVersion: 2
+        x: 1401
+        y: 16
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 268969d8741ff4bd0800000000000000
+      internalID: -2643629166622762910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_46
+      rect:
+        serializedVersion: 2
+        x: 1436
+        y: 18
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7f665825a7854d40800000000000000
+      internalID: 5568005657729593210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_47
+      rect:
+        serializedVersion: 2
+        x: 980
+        y: 4
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9fe4df42c34f4660800000000000000
+      internalID: 7372185616870862748
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_48
+      rect:
+        serializedVersion: 2
+        x: 1017
+        y: 7
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c22cc95dfca68420800000000000000
+      internalID: 2631981236377887429
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_49
+      rect:
+        serializedVersion: 2
+        x: 1031
+        y: 10
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91b6eb79bc33e18f0800000000000000
+      internalID: -567959553484887271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: die9_50
+      rect:
+        serializedVersion: 2
+        x: 1482
+        y: 9
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4abfbeb624b1ddb70800000000000000
+      internalID: 8925320008610610084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      die9_0: 929839552471761382
+      die9_1: -6655805699033176281
+      die9_10: 1189864548336223499
+      die9_11: 786845713805448232
+      die9_12: 825283824137746818
+      die9_13: 8591639242159879951
+      die9_14: -4746536074248599698
+      die9_15: -5755781406091701495
+      die9_16: -4211233425768565925
+      die9_17: 4580055531915224635
+      die9_18: 6060033209625401950
+      die9_19: 349841985378075539
+      die9_2: 8549580234721236537
+      die9_20: -2836225952129952047
+      die9_21: 5762856466088502991
+      die9_22: 8413968757114435726
+      die9_23: 2584528679181749634
+      die9_24: -6572529347030596783
+      die9_25: -7664297029110756908
+      die9_26: 1965958743600861882
+      die9_27: -3317120030063441268
+      die9_28: 9105079642237254359
+      die9_29: -7772634478980639140
+      die9_3: -2923079909364502681
+      die9_30: 4622658408117683762
+      die9_31: -6741039202072198983
+      die9_32: 1927006813353694173
+      die9_33: 4063720582288789648
+      die9_34: -2632178898762055783
+      die9_35: -3084278002485363551
+      die9_36: 4099392698304472925
+      die9_37: -6838638323292177937
+      die9_38: -1678659529522830078
+      die9_39: -3867603934905511002
+      die9_4: -5372899540881550482
+      die9_40: -7601961304101089165
+      die9_41: -1513838947647586333
+      die9_42: 2696588920389933803
+      die9_43: 1159058845582239944
+      die9_44: 8298919086450801035
+      die9_45: -2643629166622762910
+      die9_46: 5568005657729593210
+      die9_47: 7372185616870862748
+      die9_48: 2631981236377887429
+      die9_49: -567959553484887271
+      die9_5: -7851510119658416284
+      die9_50: 8925320008610610084
+      die9_6: 8543521738467781339
+      die9_7: 3535214410716987762
+      die9_8: 1760459200437489359
+      die9_9: -1879379642390704192
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

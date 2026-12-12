@@ -24,7 +24,7 @@ public class CoinManager : MonoBehaviour
 
         Instance = this;
 
-        if (coinText == null && fallbackCoinText == null)
+        if (coinText == null && fallbackCoinText == null && FindFirstObjectByType<PuzzleHudDisplay>() == null)
         {
             CreateFallbackHud();
         }

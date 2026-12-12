@@ -103,9 +103,7 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
     private GameObject activeLaserObj;
 
     // Runtime Boss HUD
-    private Canvas bossHudCanvas;
-    private Image hpFillImage;
-    private Text hpLabelText;
+    private BossHudBar bossHud;
     private Text shieldBadgeText;
 
     public event System.Action OnBossDefeated;
@@ -164,8 +162,8 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
             enemyHealth.OnDied -= HandleEnemyDied;
         }
 
-        if (bossHudCanvas != null)
-            Destroy(bossHudCanvas.gameObject);
+        if (bossHud != null)
+            Destroy(bossHud.gameObject);
     }
 
     private void FixedUpdate()
@@ -703,8 +701,8 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
     private IEnumerator HideHudAfterDelay()
     {
         yield return new WaitForSeconds(1.2f);
-        if (bossHudCanvas != null)
-            bossHudCanvas.gameObject.SetActive(false);
+        if (bossHud != null)
+            bossHud.SetVisible(false);
     }
 
     public void SetHitState(bool isHit)
@@ -793,100 +791,24 @@ public class GolemBossAI : MonoBehaviour, IEnemyAIController, IBossController
 
     private void BuildBossHud()
     {
-        bossHudCanvas = PuzzleUIFactory.CreateOverlayCanvas("BossHealthHUD", 40);
-        RectTransform barBg = PuzzleUIFactory.CreatePanel(
-            bossHudCanvas.transform,
-            "BossBarBg",
-            new Vector2(0.5f, 1f),
-            new Vector2(0.5f, 1f),
-            new Vector2(0f, -38f),
-            new Vector2(540f, 54f),
-            new Color(0.08f, 0.09f, 0.13f, 0.86f)
-        );
-
-        PuzzleUIFactory.CreateText(
-            barBg,
-            "BossTitle",
+        Sprite portrait = spriteRenderer != null ? spriteRenderer.sprite : null;
+        bossHud = BossHudBar.Create(
+            "BossHealthHUD",
             bossDisplayName,
-            18,
-            TextAnchor.MiddleLeft,
-            new Color(0.95f, 0.85f, 0.45f, 1f),
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0f, 14f),
-            new Vector2(510f, 22f)
+            portrait,
+            new Rect(0.22f, 0.36f, 0.56f, 0.50f)
         );
-
-        hpLabelText = PuzzleUIFactory.CreateText(
-            barBg,
-            "BossHpLabel",
-            string.Empty,
-            15,
-            TextAnchor.MiddleRight,
-            Color.white,
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0f, 14f),
-            new Vector2(510f, 22f)
-        );
-
-        RectTransform track = PuzzleUIFactory.CreatePanel(
-            barBg,
-            "HpTrack",
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0f, -11f),
-            new Vector2(510f, 14f),
-            new Color(0.18f, 0.07f, 0.08f, 1f)
-        );
-
-        RectTransform fillRect = PuzzleUIFactory.CreatePanel(
-            track,
-            "HpFill",
-            new Vector2(0f, 0.5f),
-            new Vector2(0f, 0.5f),
-            Vector2.zero,
-            new Vector2(510f, 14f),
-            new Color(0.24f, 0.72f, 0.96f, 1f)
-        );
-        fillRect.pivot = new Vector2(0f, 0.5f);
-        hpFillImage = fillRect.GetComponent<Image>();
-
-        shieldBadgeText = PuzzleUIFactory.CreateText(
-            barBg,
-            "ShieldBadge",
-            "[SHIELDED - IMMUNE]",
-            14,
-            TextAnchor.MiddleCenter,
-            new Color(0.55f, 0.9f, 1f, 1f),
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0f, -34f),
-            new Vector2(340f, 22f)
-        );
-        shieldBadgeText.gameObject.SetActive(false);
+        shieldBadgeText = bossHud.StatusBadgeText;
+        if (shieldBadgeText != null)
+            shieldBadgeText.gameObject.SetActive(false);
     }
 
     private void UpdateBossHud()
     {
-        if (enemyHealth == null)
+        if (enemyHealth == null || bossHud == null)
             return;
 
-        if (hpFillImage != null)
-        {
-            float ratio = enemyHealth.MaxHealth > 0
-                ? Mathf.Clamp01((float)enemyHealth.CurrentHealth / enemyHealth.MaxHealth)
-                : 0f;
-            hpFillImage.rectTransform.sizeDelta = new Vector2(510f * ratio, 14f);
-            hpFillImage.color = isEnraged
-                ? new Color(0.95f, 0.32f, 0.25f, 1f)
-                : new Color(0.24f, 0.72f, 0.96f, 1f);
-        }
-
-        if (hpLabelText != null)
-        {
-            hpLabelText.text = $"{enemyHealth.CurrentHealth} / {enemyHealth.MaxHealth}";
-        }
+        bossHud.UpdateHealth(enemyHealth.CurrentHealth, enemyHealth.MaxHealth, isEnraged);
     }
 
     private void OnDrawGizmosSelected()

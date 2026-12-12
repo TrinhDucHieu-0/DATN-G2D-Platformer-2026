@@ -171,8 +171,8 @@ public class SkillTreeManager : MonoBehaviour
             new SkillNodeDef
             {
                 id = "L2_FastCharge",
-                title = "Tụ Lực Nhanh",
-                description = "Giảm 20% thời gian tụ Kiếm khí",
+                title = "Tụ Lực & Khai Mở",
+                description = "Giảm 20% tụ Kiếm khí & Phá giới hạn Nội năng 200 (+4/s)",
                 branch = SkillBranch.LeftOffense,
                 tier = 2,
                 cost = 50,
@@ -251,7 +251,7 @@ public class SkillTreeManager : MonoBehaviour
             {
                 id = "R2_QuickRoll",
                 title = "Lăn Né Nhanh",
-                description = "Giảm 22% hồi chiêu Lăn né",
+                description = "Giảm 22% hồi chiêu & tốn ít Nội năng Lăn (25→18)",
                 branch = SkillBranch.RightSurvival,
                 tier = 2,
                 cost = 45,
@@ -284,7 +284,7 @@ public class SkillTreeManager : MonoBehaviour
             {
                 id = "R3_SoulDrain",
                 title = "Hấp Huyết",
-                description = "Hồi +4 HP mỗi khi hạ 1 quái",
+                description = "Hồi +4 HP & +12 Nội năng mỗi khi hạ 1 quái",
                 branch = SkillBranch.RightSurvival,
                 tier = 3,
                 cost = 95,
@@ -524,6 +524,21 @@ public class SkillTreeManager : MonoBehaviour
         return IsUnlocked("R3_LastStand") ? 0.20f : 0f;
     }
 
+    public bool HasEnergyLimitBreak()
+    {
+        return IsUnlocked("L2_FastCharge");
+    }
+
+    public int GetReducedRollEnergyCost()
+    {
+        return IsUnlocked("R2_QuickRoll") ? 7 : 0;
+    }
+
+    public int GetKillEnergyAmount()
+    {
+        return IsUnlocked("R3_SoulDrain") ? 12 : 0;
+    }
+
     // =========================================================================
     // SCENE LOAD & DEATH RETURN TO SKILL TREE HUB
     // =========================================================================
@@ -549,19 +564,33 @@ public class SkillTreeManager : MonoBehaviour
 
         if (scene.name == HubSceneName)
         {
+            if (PuzzleSessionManager.Instance != null)
+                PuzzleSessionManager.Instance.ResetPotionsSyncForNewRun();
+
             PlayerHealth ph = FindFirstObjectByType<PlayerHealth>();
             if (ph != null)
+            {
                 ph.SetHealth(ph.MaxHealth);
+                ph.ResetReservePotionsToStart();
+            }
+
+            PlayerEnergy pe = FindFirstObjectByType<PlayerEnergy>();
+            if (pe != null)
+                pe.RefillFull();
         }
 
         SaveToDisk();
     }
 
-    private void ApplyBonusesToActivePlayer()
+    public void ApplyBonusesToActivePlayer()
     {
         PlayerHealth playerHealth = FindFirstObjectByType<PlayerHealth>();
         if (playerHealth != null)
             playerHealth.ApplySkillTreeMaxHpBonus(GetBonusMaxHp());
+
+        PlayerEnergy playerEnergy = FindFirstObjectByType<PlayerEnergy>();
+        if (playerEnergy != null)
+            playerEnergy.ApplySkillTreeEnergyBonus(HasEnergyLimitBreak(), 0f);
 
         PlayerKnightController controller = FindFirstObjectByType<PlayerKnightController>();
         if (controller != null)
@@ -573,7 +602,8 @@ public class SkillTreeManager : MonoBehaviour
                 GetJumpForceMultiplier(),
                 GetRollCooldownMultiplier(),
                 GetBonusRollInvulnDuration(),
-                GetLowHpBonusDamageMultiplier()
+                GetLowHpBonusDamageMultiplier(),
+                GetReducedRollEnergyCost()
             );
         }
 
@@ -606,6 +636,14 @@ public class SkillTreeManager : MonoBehaviour
             PlayerHealth playerHealth = FindFirstObjectByType<PlayerHealth>();
             if (playerHealth != null && !playerHealth.IsDead)
                 playerHealth.Heal(killHeal);
+        }
+
+        int killEnergy = GetKillEnergyAmount();
+        if (killEnergy > 0)
+        {
+            PlayerEnergy playerEnergy = FindFirstObjectByType<PlayerEnergy>();
+            if (playerEnergy != null)
+                playerEnergy.RestoreEnergy(killEnergy);
         }
     }
 
@@ -661,6 +699,27 @@ public class SkillTreeManager : MonoBehaviour
 
         isReturningOnDeath = false;
         Destroy(bannerCanvas.gameObject);
+        SceneManager.LoadScene(HubSceneName);
+    }
+
+    public void ReturnToHubFromMenu()
+    {
+        if (isReturningOnDeath)
+            return;
+
+        if (!Application.CanStreamedLevelBeLoaded(HubSceneName))
+        {
+            Debug.LogWarning($"[SkillTreeManager] Scene '{HubSceneName}' chưa có trong Build Settings!");
+            return;
+        }
+
+        Time.timeScale = 1f;
+        SyncGoldFromLiveScene();
+        SaveToDisk();
+
+        if (PuzzleSessionManager.Instance != null)
+            PuzzleSessionManager.Instance.ResetRunForHubRespawn(persistentGold);
+
         SceneManager.LoadScene(HubSceneName);
     }
 

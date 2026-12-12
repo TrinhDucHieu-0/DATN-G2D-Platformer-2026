@@ -47,11 +47,28 @@ public static class SkillTreeHubBuilderEditor
             return;
         }
 
+        string sceneText = File.ReadAllText(ScenePath);
+        bool needsHubUpgrade = sceneText.Contains("LeftHubWall") ||
+                               sceneText.Contains("HubCeiling") ||
+                               sceneText.Contains("HubBackdrop") ||
+                               sceneText.Contains("GuardianNPC") ||
+                               !sceneText.Contains("NeonAbyssMirrorRoom") ||
+                               !sceneText.Contains("HubBoundsLimiter") ||
+                               !sceneText.Contains("FoliageWindSway");
+
+        if (needsHubUpgrade)
+        {
+            BuildSkillTreeHubScene(allowSavePrompt: false);
+            return;
+        }
+
         SyncWanderingSwordsmanNpcIntoHubScene();
     }
     private const string ScenePath = "Assets/Scenes/SkillTreeHub.unity";
     private const string SpriteFolder = "Assets/Sprites/SkillTree";
     private const string TreeArtPath = "Assets/Sprites/SkillTree/SkillTreeArt.png";
+    private const string CanopyCrownPath = "Assets/Sprites/SkillTree/CanopyCrown.png";
+    private const string CanopyTuftPath = "Assets/Sprites/SkillTree/CanopyTuft.png";
     private const string NodeFramePath = "Assets/Sprites/SkillTree/SkillNodeFrame.png";
     private const string NodeFillPath = "Assets/Sprites/SkillTree/SkillNodeFill.png";
     private const string PortalVortexPath = "Assets/Sprites/SkillTree/SkillPortalVortex.png";
@@ -64,11 +81,6 @@ public static class SkillTreeHubBuilderEditor
 
     private const string PlayerPrefabPath = "Assets/Prefabs/Player/Player.prefab";
     private const string GatePrefabPath = "Assets/Prefabs/Gate.prefab";
-    private const string GroundSpritePath = "Assets/Tile/map nhan gioi/Platformer/Cartoon_Medieval_Field_Work_Level_Set_Platformer - Ground 02.png";
-    private const string PillarSpritePath = "Assets/Tile/map nhan gioi/Building/Cartoon_Medieval_Field_Work_Level_Set_Building - Pillar 01.png";
-    private const string BgLayer0Path = "Assets/Tile/map nhan gioi/Background/Cartoon_Medieval_Field_Work_Level_Set_Background - Layer 00.png";
-    private const string BgLayer1Path = "Assets/Tile/map nhan gioi/Background/Cartoon_Medieval_Field_Work_Level_Set_Background - Layer 01.png";
-    private const string BgLayer2Path = "Assets/Tile/map nhan gioi/Background/Layer_2.png";
 
     private const int GroundLayer = 3; // "Grounded"
 
@@ -101,6 +113,8 @@ public static class SkillTreeHubBuilderEditor
         EnsureFolder("Assets/Sprites", "SkillTree");
 
         Sprite treeSprite = GenerateTreeArtSprite();
+        Sprite crownSprite = GenerateCrownCanopySprite();
+        Sprite tuftSprite = GenerateBranchTuftSprite();
         Sprite nodeFrameSprite = GenerateNodeFrameSprite();
         Sprite nodeFillSprite = GenerateNodeFillSprite();
         Sprite portalVortexSprite = GeneratePortalVortexSprite();
@@ -108,16 +122,17 @@ public static class SkillTreeHubBuilderEditor
 
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-        const float minX = -17.5f;
-        const float maxX = 17.5f;
+        const float minCamX = -17.5f;
+        const float maxCamX = 17.5f;
 
-        // Camera & CameraFollow
+        // Camera & CameraFollow (Pitch-Black Neon Abyss style matching Puzzle maps)
         GameObject camObj = new GameObject("Main Camera");
         camObj.tag = "MainCamera";
         Camera cam = camObj.AddComponent<Camera>();
         cam.orthographic = true;
         cam.orthographicSize = 6.2f;
-        cam.backgroundColor = new Color(0.04f, 0.07f, 0.12f, 1f);
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = Color.black;
         camObj.transform.position = new Vector3(0f, 2.6f, -10f);
         camObj.AddComponent<AudioListener>();
         camObj.AddComponent<UniversalAdditionalCameraData>();
@@ -126,18 +141,18 @@ public static class SkillTreeHubBuilderEditor
         SerializedObject followSO = new SerializedObject(follow);
         followSO.FindProperty("offset").vector3Value = new Vector3(0f, 2.2f, -10f);
         followSO.FindProperty("useBounds").boolValue = true;
-        followSO.FindProperty("minX").floatValue = minX;
-        followSO.FindProperty("maxX").floatValue = maxX;
-        followSO.FindProperty("minY").floatValue = -2.2f;
-        followSO.FindProperty("maxY").floatValue = 10.6f;
+        followSO.FindProperty("minX").floatValue = minCamX;
+        followSO.FindProperty("maxX").floatValue = maxCamX;
+        followSO.FindProperty("minY").floatValue = -2.4f;
+        followSO.FindProperty("maxY").floatValue = 12.2f;
         followSO.ApplyModifiedPropertiesWithoutUndo();
 
         // Global Light 2D across all sorting layers
         GameObject lightObj = new GameObject("Global Light 2D");
         Light2D light2D = lightObj.AddComponent<Light2D>();
         light2D.lightType = Light2D.LightType.Global;
-        light2D.intensity = 1.1f;
-        light2D.color = new Color(0.88f, 0.96f, 1f, 1f);
+        light2D.intensity = 1.08f;
+        light2D.color = new Color(0.92f, 0.96f, 1f, 1f);
         ApplyAllSortingLayersToLight(light2D);
 
         // EventSystem for UI buttons (SkillTree Overlay & NPC Dialogue)
@@ -145,38 +160,65 @@ public static class SkillTreeHubBuilderEditor
         esObj.AddComponent<EventSystem>();
         esObj.AddComponent<InputSystemUIInputModule>();
 
-        // Backdrop
-        CreateBackdrop(new Color(0.10f, 0.19f, 0.28f, 1f));
+        // Pitch-Black Neon Abyss Mirror Floor (replaces stone backdrop, walls & ceiling)
+        GameObject mirrorObj = new GameObject("NeonAbyssMirrorRoom");
+        NeonAbyssMirrorRoom mirrorRoom = mirrorObj.AddComponent<NeonAbyssMirrorRoom>();
+        SerializedObject mirrorSO = new SerializedObject(mirrorRoom);
+        mirrorSO.FindProperty("floorY").floatValue = -0.96f;
+        mirrorSO.FindProperty("roomCenterX").floatValue = 0f;
+        mirrorSO.FindProperty("floorSpanWidth").floatValue = 140f;
+        mirrorSO.FindProperty("reflectionAlpha").floatValue = 0.44f;
+        mirrorSO.FindProperty("reflectionTint").floatValue = 0.88f;
+        mirrorSO.FindProperty("maxReflectionHeight").floatValue = 10.5f;
+        mirrorSO.FindProperty("fadeDepth").floatValue = 5.8f;
+        mirrorSO.FindProperty("horizonColor").colorValue = new Color(0.28f, 0.72f, 0.98f, 0.34f);
+        mirrorSO.ApplyModifiedPropertiesWithoutUndo();
 
-        // Ground, Walls & Ceiling (Floor top = -0.96)
-        CreateGroundBlock("HubFloor", new Vector3(0f, -1.6f, 0f), new Vector2(39f, 1.28f), new Color(0.56f, 0.68f, 0.74f, 1f));
-        CreateGroundBlock("LeftHubWall", new Vector3(minX - 0.6f, 5.2f, 0f), new Vector2(1.2f, 14.5f), new Color(0.36f, 0.44f, 0.54f, 1f), usePillarSprite: true);
-        CreateGroundBlock("RightHubWall", new Vector3(maxX + 0.6f, 5.2f, 0f), new Vector2(1.2f, 14.5f), new Color(0.36f, 0.44f, 0.54f, 1f), usePillarSprite: true);
-        CreateGroundBlock("HubCeiling", new Vector3(0f, 11.4f, 0f), new Vector2(39f, 1.2f), new Color(0.36f, 0.44f, 0.54f, 1f));
+        // Invisible Ground Collider (top at y = -0.96) + Player Bounds Limiter (replaces Left/Right walls & Ceiling)
+        GameObject floorObj = new GameObject("HubFloor");
+        floorObj.layer = GroundLayer;
+        floorObj.transform.position = new Vector3(0f, -1.6f, 0f);
+        BoxCollider2D floorCol = floorObj.AddComponent<BoxCollider2D>();
+        floorCol.size = new Vector2(46f, 1.28f);
 
-        // Central Skill Tree Artwork (roots grounded cleanly at y = -0.96)
+        GameObject boundsObj = new GameObject("HubBoundsLimiter");
+        HubBoundsLimiter boundsLimiter = boundsObj.AddComponent<HubBoundsLimiter>();
+        boundsLimiter.Configure(minX: -15.8f, maxX: 15.8f, minY: -1.2f, maxY: 9.4f);
+
+        // Central Realistic Skill Tree (roots grounded cleanly at y = -0.96)
         GameObject treeRoot = new GameObject("SkillTree");
         treeRoot.transform.position = new Vector3(0f, -0.96f, 0f);
         SpriteRenderer treeSr = treeRoot.AddComponent<SpriteRenderer>();
         treeSr.sprite = treeSprite;
         treeSr.sortingOrder = 0;
 
-        // Warm-cyan sacred heart Point Light2D & floating spirit fireflies
-        CreateAccentLight(treeRoot.transform, "TreeHeartLight", new Vector3(0f, 2.95f, 0f), new Color(0.32f, 0.96f, 0.84f, 1f), 1.35f, 9.5f);
+        // Swaying Top & Branch Foliage Canopy Clusters (automatically reflected in mirror floor!)
+        CreateSwayingCanopy(treeRoot.transform, "CanopyCrown_Center", crownSprite, new Vector3(0f, 7.10f, 0f), new Vector3(1.12f, 1.05f, 1f), sortingOrder: 3, swayAngle: 2.1f, swaySpeed: 1.15f, shiftX: 0.045f, phase: 0.0f);
+        CreateSwayingCanopy(treeRoot.transform, "CanopyCrown_Left", crownSprite, new Vector3(-3.8f, 6.25f, 0f), new Vector3(0.84f, 0.82f, 1f), sortingOrder: 2, swayAngle: 2.8f, swaySpeed: 1.32f, shiftX: 0.06f, phase: 1.1f);
+        CreateSwayingCanopy(treeRoot.transform, "CanopyCrown_Right", crownSprite, new Vector3(3.8f, 6.25f, 0f), new Vector3(0.84f, 0.82f, 1f), sortingOrder: 2, swayAngle: 2.8f, swaySpeed: 1.28f, shiftX: 0.06f, phase: 2.3f);
+
+        CreateSwayingCanopy(treeRoot.transform, "CanopyTuft_LeftHigh", tuftSprite, new Vector3(-6.0f, 6.05f, 0f), new Vector3(1.0f, 1.0f, 1f), sortingOrder: 3, swayAngle: 3.3f, swaySpeed: 1.48f, shiftX: 0.075f, phase: 0.6f);
+        CreateSwayingCanopy(treeRoot.transform, "CanopyTuft_RightHigh", tuftSprite, new Vector3(6.0f, 6.05f, 0f), new Vector3(-1.0f, 1.0f, 1f), sortingOrder: 3, swayAngle: 3.3f, swaySpeed: 1.44f, shiftX: 0.075f, phase: 1.9f);
+        CreateSwayingCanopy(treeRoot.transform, "CanopyTuft_LeftMid", tuftSprite, new Vector3(-6.9f, 4.35f, 0f), new Vector3(0.92f, 0.92f, 1f), sortingOrder: 3, swayAngle: 3.0f, swaySpeed: 1.55f, shiftX: 0.065f, phase: 2.8f);
+        CreateSwayingCanopy(treeRoot.transform, "CanopyTuft_RightMid", tuftSprite, new Vector3(6.9f, 4.35f, 0f), new Vector3(-0.92f, 0.92f, 1f), sortingOrder: 3, swayAngle: 3.0f, swaySpeed: 1.50f, shiftX: 0.065f, phase: 3.7f);
+        CreateSwayingCanopy(treeRoot.transform, "CanopyTuft_LeftLow", tuftSprite, new Vector3(-5.6f, 2.35f, 0f), new Vector3(0.82f, 0.82f, 1f), sortingOrder: 3, swayAngle: 2.6f, swaySpeed: 1.62f, shiftX: 0.05f, phase: 4.4f);
+        CreateSwayingCanopy(treeRoot.transform, "CanopyTuft_RightLow", tuftSprite, new Vector3(6.4f, 2.35f, 0f), new Vector3(-0.82f, 0.82f, 1f), sortingOrder: 3, swayAngle: 2.6f, swaySpeed: 1.58f, shiftX: 0.05f, phase: 5.1f);
+
+        // Subtle sacred heart Point Light2D & floating spirit motes
+        CreateAccentLight(treeRoot.transform, "TreeHeartLight", new Vector3(0f, 3.1f, 0f), new Color(0.36f, 0.96f, 0.72f, 1f), 1.15f, 9.5f);
         CreateTreeFireflyParticles(treeRoot.transform);
 
-        // One-way branch platforms aligned cleanly to the 3 tiers on Left & Right + center trunk hops
-        Color branchPlatColor = new Color(0.46f, 0.25f, 0.22f, 0.92f);
-        CreateGroundBlock("Branch_Left_T1", new Vector3(-3.95f, 0.72f, 0f), new Vector2(4.9f, 0.30f), branchPlatColor, usePillarSprite: true, oneWay: true);
-        CreateGroundBlock("Branch_Left_T2", new Vector3(-4.40f, 2.92f, 0f), new Vector2(6.4f, 0.30f), branchPlatColor, usePillarSprite: true, oneWay: true);
-        CreateGroundBlock("Branch_Left_T3", new Vector3(-4.35f, 5.06f, 0f), new Vector2(4.8f, 0.30f), branchPlatColor, usePillarSprite: true, oneWay: true);
+        // Invisible One-Way Branch Platforms aligned onto the realistic wooden branches
+        CreateInvisibleOneWayBranch("Branch_Left_T1", new Vector3(-3.95f, 0.72f, 0f), new Vector2(4.9f, 0.28f));
+        CreateInvisibleOneWayBranch("Branch_Left_T2", new Vector3(-4.40f, 2.92f, 0f), new Vector2(6.4f, 0.28f));
+        CreateInvisibleOneWayBranch("Branch_Left_T3", new Vector3(-4.35f, 5.06f, 0f), new Vector2(4.8f, 0.28f));
 
-        CreateGroundBlock("Branch_Right_T1", new Vector3(4.60f, 0.70f, 0f), new Vector2(6.2f, 0.30f), branchPlatColor, usePillarSprite: true, oneWay: true);
-        CreateGroundBlock("Branch_Right_T2", new Vector3(4.45f, 2.90f, 0f), new Vector2(6.4f, 0.30f), branchPlatColor, usePillarSprite: true, oneWay: true);
-        CreateGroundBlock("Branch_Right_T3", new Vector3(4.35f, 5.04f, 0f), new Vector2(4.8f, 0.30f), branchPlatColor, usePillarSprite: true, oneWay: true);
+        CreateInvisibleOneWayBranch("Branch_Right_T1", new Vector3(4.60f, 0.70f, 0f), new Vector2(6.2f, 0.28f));
+        CreateInvisibleOneWayBranch("Branch_Right_T2", new Vector3(4.45f, 2.90f, 0f), new Vector2(6.4f, 0.28f));
+        CreateInvisibleOneWayBranch("Branch_Right_T3", new Vector3(4.35f, 5.04f, 0f), new Vector2(4.8f, 0.28f));
 
-        CreateGroundBlock("TrunkBridge_Mid", new Vector3(0f, 1.85f, 0f), new Vector2(2.4f, 0.28f), branchPlatColor, usePillarSprite: true, oneWay: true);
-        CreateGroundBlock("TrunkBridge_High", new Vector3(0f, 4.02f, 0f), new Vector2(2.4f, 0.28f), branchPlatColor, usePillarSprite: true, oneWay: true);
+        CreateInvisibleOneWayBranch("TrunkBridge_Mid", new Vector3(0f, 1.85f, 0f), new Vector2(2.4f, 0.26f));
+        CreateInvisibleOneWayBranch("TrunkBridge_High", new Vector3(0f, 4.02f, 0f), new Vector2(2.4f, 0.26f));
 
         // Instantiate all 15 green skill node interactables on the tree branches
         IReadOnlyList<SkillTreeManager.SkillNodeDef> defs = SkillTreeManager.NodeDefinitions;
@@ -205,8 +247,8 @@ public static class SkillTreeHubBuilderEditor
             nodeComp.SetNodeId(def.id);
         }
 
-        // Tree Legend Labels
-        CreateWorldBanner(treeRoot.transform, "TreeTitle", "CÂY KỸ NĂNG CỔ THỤ\n(Trái: Sức Mạnh | Phải: Sinh Tồn | Nhấn [TAB] mở nhanh)", new Vector3(0f, 7.25f, 0f), new Color(0.75f, 0.98f, 0.85f), 26);
+        // Tree Legend Labels (above the swaying crown)
+        CreateWorldBanner(treeRoot.transform, "TreeTitle", "CÂY KỸ NĂNG CỔ THỤ\n(Trái: Sức Mạnh | Phải: Sinh Tồn | Nhấn [TAB] mở nhanh)", new Vector3(0f, 10.35f, 0f), new Color(0.75f, 0.98f, 0.85f), 26);
 
         // Left: Blue Teleport Portal -> maptest
         GameObject gatePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GatePrefabPath);
@@ -280,62 +322,77 @@ public static class SkillTreeHubBuilderEditor
 
     private static Sprite GenerateTreeArtSprite()
     {
-        const int w = 896;
-        const int h = 448;
-        const float ppu = 50f; // 17.92w x 8.96h world units
+        const int w = 960;
+        const int h = 480;
+        const float ppu = 52f; // 18.46w x 9.23h world units
 
         float[] buf = new float[w * h * 4];
         Func<Vector2, Vector2> toPx = world => new Vector2(world.x * ppu + w * 0.5f, world.y * ppu);
 
-        // Soft behind-crown aura
-        DrawSoftGlow(buf, w, h, w * 0.5f, 4.15f * ppu, 4.6f * ppu, 0.12f, 0.62f, 0.68f, 0.28f, additive: true);
-
         float floorOffset = 0.96f;
 
-        // Deep back canopy clusters
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(0f, 6.45f + floorOffset)), 3.55f * ppu, 1.70f * ppu, 1, isBackLayer: true);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(-4.4f, 5.75f + floorOffset)), 2.70f * ppu, 1.30f * ppu, 2, isBackLayer: true);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(4.4f, 5.75f + floorOffset)), 2.70f * ppu, 1.30f * ppu, 3, isBackLayer: true);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(-4.8f, 3.55f + floorOffset)), 2.85f * ppu, 1.12f * ppu, 4, isBackLayer: true);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(4.8f, 3.55f + floorOffset)), 2.85f * ppu, 1.12f * ppu, 5, isBackLayer: true);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(-4.1f, 1.35f + floorOffset)), 2.25f * ppu, 0.90f * ppu, 6, isBackLayer: true);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(4.6f, 1.35f + floorOffset)), 2.45f * ppu, 0.94f * ppu, 7, isBackLayer: true);
+        // Gnarled oak roots firmly anchored on the floor plane (y >= 0)
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(-0.35f, 1.30f)), toPx(new Vector2(-1.55f, 0.28f)), toPx(new Vector2(-3.55f, 0.02f)), 22f, 4f, seed: 11, mossTop: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(0.35f, 1.30f)), toPx(new Vector2(1.55f, 0.28f)), toPx(new Vector2(3.55f, 0.02f)), 22f, 4f, seed: 12, mossTop: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(-0.18f, 0.85f)), toPx(new Vector2(-1.10f, 0.12f)), toPx(new Vector2(-2.25f, 0.02f)), 15f, 3f, seed: 13, mossTop: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(0.18f, 0.85f)), toPx(new Vector2(1.10f, 0.12f)), toPx(new Vector2(2.25f, 0.02f)), 15f, 3f, seed: 14, mossTop: true);
 
-        // Gnarled roots gripping the ground cleanly (clamped at y >= 0)
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(-0.38f, 1.15f)), toPx(new Vector2(-1.60f, 0.26f)), toPx(new Vector2(-3.40f, 0.02f)), 18f, 3.5f, withVein: true, seed: 11);
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(0.38f, 1.15f)), toPx(new Vector2(1.60f, 0.26f)), toPx(new Vector2(3.40f, 0.02f)), 18f, 3.5f, withVein: true, seed: 12);
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(-0.20f, 0.72f)), toPx(new Vector2(-1.20f, 0.08f)), toPx(new Vector2(-2.25f, 0.02f)), 13f, 2.5f, withVein: false, seed: 13);
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(0.20f, 0.72f)), toPx(new Vector2(1.20f, 0.08f)), toPx(new Vector2(2.25f, 0.02f)), 13f, 2.5f, withVein: false, seed: 14);
+        // Ancient trunk splitting organically into upper crown boughs
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(0f, 0f)), toPx(new Vector2(-0.22f, 3.30f)), toPx(new Vector2(0.05f, 6.45f)), 34f, 12f, seed: 1, mossTop: false);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(-0.08f, 5.65f)), toPx(new Vector2(-1.20f, 6.95f)), toPx(new Vector2(-2.85f, 7.65f)), 12f, 3.8f, seed: 2, mossTop: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(0.08f, 5.65f)), toPx(new Vector2(1.20f, 6.95f)), toPx(new Vector2(2.85f, 7.65f)), 12f, 3.8f, seed: 3, mossTop: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(0.02f, 6.10f)), toPx(new Vector2(0.15f, 7.20f)), toPx(new Vector2(-0.20f, 8.20f)), 8.5f, 2.8f, seed: 4, mossTop: true);
 
-        // Tapered main trunk splitting smoothly into upper crown
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(0f, 0.0f)), toPx(new Vector2(-0.18f, 3.35f)), toPx(new Vector2(0f, 6.75f)), 32f, 9f, withVein: true, seed: 1);
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(-0.05f, 5.75f)), toPx(new Vector2(-0.95f, 6.75f)), toPx(new Vector2(-2.15f, 7.35f)), 9f, 3f, withVein: true, seed: 2);
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(0.05f, 5.75f)), toPx(new Vector2(0.95f, 6.75f)), toPx(new Vector2(2.15f, 7.35f)), 9f, 3f, withVein: true, seed: 3);
+        // 6 Curved Main Branches + natural sub-twigs aligned cleanly to gameplay tiers
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(-0.38f, 0.94f + floorOffset)), toPx(new Vector2(-2.7f, 0.59f + floorOffset)), toPx(new Vector2(-5.8f, 1.09f + floorOffset)), 13f, 4.2f, seed: 21, mossTop: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(-3.6f, 0.74f + floorOffset)), toPx(new Vector2(-4.7f, 1.24f + floorOffset)), toPx(new Vector2(-5.5f, 1.64f + floorOffset)), 5f, 2f, seed: 31, mossTop: true);
 
-        // 6 Curved Branches reaching out cleanly to node tiers + subtle twigs
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(-0.35f, 0.95f + floorOffset)), toPx(new Vector2(-2.7f, 0.62f + floorOffset)), toPx(new Vector2(-5.7f, 1.02f + floorOffset)), 12f, 4f, withVein: true, seed: 21);
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(-0.30f, 2.75f + floorOffset)), toPx(new Vector2(-3.4f, 3.32f + floorOffset)), toPx(new Vector2(-7.1f, 3.12f + floorOffset)), 12f, 4f, withVein: true, seed: 22);
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(-0.22f, 4.55f + floorOffset)), toPx(new Vector2(-2.7f, 5.72f + floorOffset)), toPx(new Vector2(-6.0f, 5.48f + floorOffset)), 11f, 3.5f, withVein: true, seed: 23);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(-0.32f, 2.79f + floorOffset)), toPx(new Vector2(-3.4f, 3.29f + floorOffset)), toPx(new Vector2(-7.1f, 3.09f + floorOffset)), 13f, 4.2f, seed: 22, mossTop: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(-4.5f, 3.19f + floorOffset)), toPx(new Vector2(-5.8f, 3.74f + floorOffset)), toPx(new Vector2(-6.7f, 4.04f + floorOffset)), 5f, 2f, seed: 32, mossTop: true);
 
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(0.35f, 0.90f + floorOffset)), toPx(new Vector2(3.5f, 0.58f + floorOffset)), toPx(new Vector2(7.1f, 1.08f + floorOffset)), 12f, 4f, withVein: true, seed: 24);
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(0.30f, 2.70f + floorOffset)), toPx(new Vector2(3.4f, 3.28f + floorOffset)), toPx(new Vector2(7.1f, 3.08f + floorOffset)), 12f, 4f, withVein: true, seed: 25);
-        DrawOrganicBark(buf, w, h, toPx(new Vector2(0.22f, 4.50f + floorOffset)), toPx(new Vector2(2.8f, 5.68f + floorOffset)), toPx(new Vector2(6.0f, 5.48f + floorOffset)), 11f, 3.5f, withVein: true, seed: 26);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(-0.22f, 4.54f + floorOffset)), toPx(new Vector2(-2.7f, 5.69f + floorOffset)), toPx(new Vector2(-6.0f, 5.44f + floorOffset)), 12f, 3.8f, seed: 23, mossTop: true);
 
-        // Front luminous foliage canopy & starlight blossoms
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(0f, 6.60f + floorOffset)), 2.95f * ppu, 1.32f * ppu, 8, isBackLayer: false);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(-4.4f, 5.95f + floorOffset)), 2.30f * ppu, 1.02f * ppu, 9, isBackLayer: false);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(4.4f, 5.95f + floorOffset)), 2.30f * ppu, 1.02f * ppu, 10, isBackLayer: false);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(-4.9f, 3.70f + floorOffset)), 2.40f * ppu, 0.85f * ppu, 11, isBackLayer: false);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(4.9f, 3.70f + floorOffset)), 2.40f * ppu, 0.85f * ppu, 12, isBackLayer: false);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(-4.1f, 1.50f + floorOffset)), 1.85f * ppu, 0.68f * ppu, 13, isBackLayer: false);
-        DrawLushCanopy(buf, w, h, toPx(new Vector2(4.6f, 1.50f + floorOffset)), 2.05f * ppu, 0.72f * ppu, 14, isBackLayer: false);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(0.38f, 0.89f + floorOffset)), toPx(new Vector2(3.5f, 0.56f + floorOffset)), toPx(new Vector2(7.1f, 1.12f + floorOffset)), 13f, 4.2f, seed: 24, mossTop: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(4.4f, 0.79f + floorOffset)), toPx(new Vector2(5.6f, 1.29f + floorOffset)), toPx(new Vector2(6.4f, 1.69f + floorOffset)), 5f, 2f, seed: 34, mossTop: true);
 
-        // Trunk core heart glow
-        DrawSoftGlow(buf, w, h, w * 0.5f, (2.05f + floorOffset) * ppu, 0.85f * ppu, 0.40f, 1.0f, 0.88f, 0.72f, additive: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(0.32f, 2.74f + floorOffset)), toPx(new Vector2(3.4f, 3.24f + floorOffset)), toPx(new Vector2(7.1f, 3.04f + floorOffset)), 13f, 4.2f, seed: 25, mossTop: true);
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(4.6f, 3.14f + floorOffset)), toPx(new Vector2(5.8f, 3.69f + floorOffset)), toPx(new Vector2(6.7f, 3.99f + floorOffset)), 5f, 2f, seed: 35, mossTop: true);
+
+        DrawNaturalBark(buf, w, h, toPx(new Vector2(0.22f, 4.49f + floorOffset)), toPx(new Vector2(2.8f, 5.64f + floorOffset)), toPx(new Vector2(6.0f, 5.44f + floorOffset)), 12f, 3.8f, seed: 26, mossTop: true);
 
         SaveBufferToPng(buf, w, h, TreeArtPath);
         AssetDatabase.ImportAsset(TreeArtPath, ImportAssetOptions.ForceUpdate);
         return ConfigureSpriteImporter(TreeArtPath, ppu, new Vector2(0.5f, 0.0f));
+    }
+
+    private static Sprite GenerateCrownCanopySprite()
+    {
+        const int w = 520;
+        const int h = 250;
+        const float ppu = 64f;
+        float[] buf = new float[w * h * 4];
+
+        DrawLeafCluster(buf, w, h, w * 0.50f, h * 0.56f, 175f, 82f, 260, seed: 101);
+        DrawLeafCluster(buf, w, h, w * 0.28f, h * 0.44f, 115f, 58f, 150, seed: 102);
+        DrawLeafCluster(buf, w, h, w * 0.72f, h * 0.44f, 115f, 58f, 150, seed: 103);
+
+        SaveBufferToPng(buf, w, h, CanopyCrownPath);
+        AssetDatabase.ImportAsset(CanopyCrownPath, ImportAssetOptions.ForceUpdate);
+        return ConfigureSpriteImporter(CanopyCrownPath, ppu, new Vector2(0.5f, 0.28f));
+    }
+
+    private static Sprite GenerateBranchTuftSprite()
+    {
+        const int w = 280;
+        const int h = 170;
+        const float ppu = 64f;
+        float[] buf = new float[w * h * 4];
+
+        DrawLeafCluster(buf, w, h, w * 0.50f, h * 0.52f, 102f, 54f, 145, seed: 201);
+
+        SaveBufferToPng(buf, w, h, CanopyTuftPath);
+        AssetDatabase.ImportAsset(CanopyTuftPath, ImportAssetOptions.ForceUpdate);
+        return ConfigureSpriteImporter(CanopyTuftPath, ppu, new Vector2(0.5f, 0.35f));
     }
 
     private static Sprite GenerateNodeFrameSprite()
@@ -714,9 +771,9 @@ public static class SkillTreeHubBuilderEditor
         return ConfigureSpriteImporter(PortalVortexPath, 68f, new Vector2(0.5f, 0.5f));
     }
 
-    private static void DrawOrganicBark(float[] buf, int w, int h, Vector2 p0, Vector2 p1, Vector2 p2, float r0, float r1, bool withVein, int seed)
+    private static void DrawNaturalBark(float[] buf, int w, int h, Vector2 p0, Vector2 p1, Vector2 p2, float r0, float r1, int seed, bool mossTop)
     {
-        const int steps = 320;
+        const int steps = 380;
         for (int s = 0; s <= steps; s++)
         {
             float t = s / (float)steps;
@@ -728,12 +785,18 @@ public static class SkillTreeHubBuilderEditor
             float len = Mathf.Max(0.001f, Mathf.Sqrt(tx * tx + ty * ty));
             float nx = -ty / len;
             float ny = tx / len;
+            if (ny < 0f)
+            {
+                nx = -nx;
+                ny = -ny;
+            }
 
-            float rad = Mathf.Lerp(r0, r1, t) * (1f + 0.07f * Mathf.Sin(t * 17f + seed));
-            int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - rad - 2));
-            int x1 = Mathf.Min(w - 1, Mathf.CeilToInt(cx + rad + 2));
-            int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - rad - 2));
-            int y1 = Mathf.Min(h - 1, Mathf.CeilToInt(cy + rad + 2));
+            float knot = 1f + 0.10f * Mathf.Sin(t * 19f + seed * 1.7f) + 0.05f * Mathf.Cos(t * 37f + seed);
+            float rad = Mathf.Lerp(r0, r1, t) * knot;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - rad - 3));
+            int x1 = Mathf.Min(w - 1, Mathf.CeilToInt(cx + rad + 3));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - rad - 3));
+            int y1 = Mathf.Min(h - 1, Mathf.CeilToInt(cy + rad + 3));
 
             for (int y = y0; y <= y1; y++)
             {
@@ -742,76 +805,88 @@ public static class SkillTreeHubBuilderEditor
                     float dx = x - cx;
                     float dy = y - cy;
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                    if (dist > rad + 1.2f)
+                    float edgeRough = (Noise2(x * 0.25f + seed, y * 0.25f) - 0.5f) * 2.0f;
+                    if (dist > rad + 1.2f + edgeRough)
                         continue;
 
-                    float edgeAlpha = SmoothStep(rad + 1.0f, rad - 1.0f, dist);
-                    float cross = Mathf.Clamp01((dx * nx + dy * ny) / Mathf.Max(1f, rad) * 0.5f + 0.5f);
-                    float furrow = Fbm(x * 0.07f + seed * 1.9f, y * 0.11f) * 0.7f + Fbm(t * 14f, cross * 7f) * 0.3f;
-                    float shade = Mathf.Sin(cross * Mathf.PI);
-                    float topRim = SmoothStep(0.62f, 0.92f, cross) * 0.24f;
+                    float edgeAlpha = SmoothStep(rad + 1.0f + edgeRough, rad - 1.0f + edgeRough, dist);
+                    float across = Mathf.Clamp01((dx * nx + dy * ny) / Mathf.Max(1f, rad) * 0.5f + 0.5f);
 
-                    float br = Mathf.Clamp01(0.11f + shade * 0.23f + furrow * 0.15f + topRim * 0.75f);
-                    float bg = Mathf.Clamp01(0.06f + shade * 0.10f + furrow * 0.07f + topRim * 0.65f);
-                    float bb = Mathf.Clamp01(0.09f + shade * 0.11f + furrow * 0.06f + topRim * 0.85f);
+                    // Deep vertical/axial oak wood bark cracks & ridges
+                    float barkGrain = Fbm(t * 18f + across * 2.5f + seed, across * 9.5f);
+                    float crack = SmoothStep(0.38f, 0.22f, barkGrain);
+                    float ridge = SmoothStep(0.55f, 0.78f, barkGrain);
+
+                    float lightSide = SmoothStep(0.15f, 0.88f, across) * 0.75f + 0.25f;
+                    float br = Mathf.Clamp01(Mathf.Lerp(0.09f, 0.34f, lightSide) + ridge * 0.11f - crack * 0.08f);
+                    float bg = Mathf.Clamp01(Mathf.Lerp(0.06f, 0.23f, lightSide) + ridge * 0.08f - crack * 0.05f);
+                    float bb = Mathf.Clamp01(Mathf.Lerp(0.05f, 0.16f, lightSide) + ridge * 0.05f - crack * 0.04f);
+
+                    if (mossTop && across > 0.65f)
+                    {
+                        float mossN = Fbm(x * 0.12f + seed * 3f, y * 0.12f);
+                        float mossMask = SmoothStep(0.54f, 0.74f, mossN) * SmoothStep(0.65f, 0.88f, across);
+                        br = Mathf.Lerp(br, 0.14f, mossMask * 0.75f);
+                        bg = Mathf.Lerp(bg, 0.34f, mossMask * 0.75f);
+                        bb = Mathf.Lerp(bb, 0.18f, mossMask * 0.75f);
+                    }
+
                     BlendPixel(buf, w, h, x, y, br, bg, bb, edgeAlpha);
                 }
-            }
-
-            if (withVein && s % 2 == 0)
-            {
-                float wobble = Mathf.Sin(t * 16f + seed) * (rad * 0.16f);
-                float vx = cx + nx * wobble;
-                float vy = Mathf.Max(2f, cy + ny * wobble);
-                float vr = Mathf.Max(1.6f, rad * 0.16f);
-                DrawSoftGlow(buf, w, h, vx, vy, vr * 2.1f, 0.18f, 0.88f, 0.78f, 0.11f, additive: true);
-                DrawSoftGlow(buf, w, h, vx, vy, vr * 0.75f, 0.65f, 1.0f, 0.94f, 0.28f, additive: true);
             }
         }
     }
 
-    private static void DrawLushCanopy(float[] buf, int w, int h, Vector2 center, float rx, float ry, int seed, bool isBackLayer)
+    private static void DrawLeafCluster(float[] buf, int w, int h, float cx, float cy, float rx, float ry, int count, int seed)
     {
-        int x0 = Mathf.Max(0, Mathf.FloorToInt(center.x - rx * 1.35f));
-        int x1 = Mathf.Min(w - 1, Mathf.CeilToInt(center.x + rx * 1.35f));
-        int y0 = Mathf.Max(0, Mathf.FloorToInt(center.y - ry * 1.35f));
-        int y1 = Mathf.Min(h - 1, Mathf.CeilToInt(center.y + ry * 1.35f));
+        for (int i = 0; i < count; i++)
+        {
+            float a = Hash2(i, seed * 11) * Mathf.PI * 2f;
+            float rad = Mathf.Sqrt(Hash2(i + 7, seed * 19));
+            float px = cx + Mathf.Cos(a) * rx * rad;
+            float py = cy + Mathf.Sin(a) * ry * rad;
+            float ny = (py - cy) / Mathf.Max(1f, ry);
+            float shade = Mathf.Clamp01(0.35f + ny * 0.55f + (Hash2(i, seed * 3) - 0.5f) * 0.25f);
+            float leafAng = a + (Hash2(i + 13, seed) - 0.5f) * 0.9f;
+            float leafLen = Mathf.Lerp(8.5f, 14.5f, Hash2(i, seed * 23));
+            float leafWid = leafLen * 0.46f;
+            DrawLeaf(buf, w, h, px, py, leafAng, leafLen, leafWid, shade);
+        }
+    }
+
+    private static void DrawLeaf(float[] buf, int w, int h, float lx, float ly, float angle, float len, float wid, float shade)
+    {
+        float cos = Mathf.Cos(angle);
+        float sin = Mathf.Sin(angle);
+        int r = Mathf.CeilToInt(Mathf.Max(len, wid) + 2f);
+        int x0 = Mathf.Max(0, Mathf.FloorToInt(lx) - r);
+        int x1 = Mathf.Min(w - 1, Mathf.CeilToInt(lx) + r);
+        int y0 = Mathf.Max(0, Mathf.FloorToInt(ly) - r);
+        int y1 = Mathf.Min(h - 1, Mathf.CeilToInt(ly) + r);
 
         for (int y = y0; y <= y1; y++)
         {
             for (int x = x0; x <= x1; x++)
             {
-                float dx = (x - center.x) / rx;
-                float dy = (y - center.y) / ry;
-                float d = Mathf.Sqrt(dx * dx + dy * dy);
-                float n = Fbm(x * 0.045f + seed * 3.1f, y * 0.055f + seed * 1.7f);
-                float detail = Fbm(x * 0.11f + seed, y * 0.11f + seed * 2.3f);
-
-                float edgeShape = d + (n - 0.5f) * 0.55f + (detail - 0.5f) * 0.20f;
-                float mask = SmoothStep(1.06f, 0.62f, edgeShape);
-                if (mask <= 0.01f)
+                float dx = x - lx;
+                float dy = y - ly;
+                float u = (dx * cos + dy * sin) / len;
+                float v = (-dx * sin + dy * cos) / wid;
+                float profile = Mathf.Max(0.01f, 1f - u * u);
+                float d = Mathf.Abs(v) / profile;
+                if (Mathf.Abs(u) > 1.05f || d > 1.15f)
                     continue;
 
-                float topLit = Mathf.Clamp01(0.50f + dy * 0.45f + (detail - 0.45f) * 0.55f);
-                float r, g, b;
-                if (isBackLayer)
-                {
-                    r = Mathf.Lerp(0.03f, 0.09f, topLit);
-                    g = Mathf.Lerp(0.14f, 0.36f, topLit);
-                    b = Mathf.Lerp(0.22f, 0.42f, topLit);
-                }
-                else
-                {
-                    r = Mathf.Lerp(0.05f, 0.22f, topLit);
-                    g = Mathf.Lerp(0.26f, 0.72f, topLit);
-                    b = Mathf.Lerp(0.32f, 0.68f, topLit);
+                float alpha = SmoothStep(1.12f, 0.78f, d) * SmoothStep(1.04f, 0.84f, Mathf.Abs(u));
+                if (alpha <= 0.01f)
+                    continue;
 
-                    float blossom = SmoothStep(0.68f, 0.85f, detail * 0.65f + topLit * 0.35f);
-                    r = Mathf.Lerp(r, 0.78f, blossom * 0.65f);
-                    g = Mathf.Lerp(g, 1.00f, blossom * 0.65f);
-                    b = Mathf.Lerp(b, 0.88f, blossom * 0.65f);
-                }
-                BlendPixel(buf, w, h, x, y, r, g, b, mask * (isBackLayer ? 0.88f : 0.82f));
+                float vein = SmoothStep(0.18f, 0.0f, Mathf.Abs(v)) * 0.16f;
+                float tipLit = Mathf.Clamp01(0.45f + u * 0.35f + shade * 0.45f);
+                float cr = Mathf.Clamp01(Mathf.Lerp(0.05f, 0.24f, tipLit) + vein * 0.4f);
+                float cg = Mathf.Clamp01(Mathf.Lerp(0.18f, 0.56f, tipLit) + vein * 0.7f);
+                float cb = Mathf.Clamp01(Mathf.Lerp(0.11f, 0.28f, tipLit) + vein * 0.3f);
+                BlendPixel(buf, w, h, x, y, cr, cg, cb, alpha * 0.96f);
             }
         }
     }
@@ -1007,57 +1082,45 @@ public static class SkillTreeHubBuilderEditor
         }
     }
 
-    private static void CreateBackdrop(Color tint)
+    private static void CreateSwayingCanopy(
+        Transform parent,
+        string name,
+        Sprite sprite,
+        Vector3 localPos,
+        Vector3 localScale,
+        int sortingOrder,
+        float swayAngle,
+        float swaySpeed,
+        float shiftX,
+        float phase)
     {
-        GameObject bgRoot = new GameObject("HubBackdrop");
-        bgRoot.transform.position = new Vector3(0f, 3.6f, 10f);
+        GameObject obj = new GameObject(name);
+        obj.transform.SetParent(parent, false);
+        obj.transform.localPosition = localPos;
+        obj.transform.localScale = localScale;
 
-        string[] paths = { BgLayer0Path, BgLayer1Path, BgLayer2Path };
-        for (int i = 0; i < paths.Length; i++)
-        {
-            Sprite sp = AssetDatabase.LoadAssetAtPath<Sprite>(paths[i]);
-            if (sp == null)
-                continue;
+        SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        sr.sortingOrder = sortingOrder;
 
-            GameObject layer = new GameObject($"BG_Layer_{i}");
-            layer.transform.SetParent(bgRoot.transform, false);
-            layer.transform.localScale = new Vector3(5.8f, 5.2f, 1f);
-
-            SpriteRenderer sr = layer.AddComponent<SpriteRenderer>();
-            sr.sprite = sp;
-            sr.sortingOrder = -20 + i * 2;
-            sr.color = Color.Lerp(Color.white, tint, 0.55f);
-        }
+        FoliageWindSway sway = obj.AddComponent<FoliageWindSway>();
+        sway.Configure(swayAngle, swaySpeed, shiftX, phase);
     }
 
-    private static void CreateGroundBlock(string name, Vector3 position, Vector2 size, Color tint, bool usePillarSprite = false, bool oneWay = false)
+    private static void CreateInvisibleOneWayBranch(string name, Vector3 position, Vector2 size)
     {
         GameObject obj = new GameObject(name);
         obj.layer = GroundLayer;
         obj.transform.position = position;
 
-        SpriteRenderer sr = obj.AddComponent<SpriteRenderer>();
-        Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(usePillarSprite ? PillarSpritePath : GroundSpritePath);
-        if (sprite != null)
-        {
-            sr.sprite = sprite;
-            sr.drawMode = SpriteDrawMode.Tiled;
-            sr.size = size;
-        }
-        sr.color = tint;
-        sr.sortingOrder = 2;
-
         BoxCollider2D col = obj.AddComponent<BoxCollider2D>();
         col.size = size;
+        col.usedByEffector = true;
 
-        if (oneWay)
-        {
-            col.usedByEffector = true;
-            PlatformEffector2D effector = obj.AddComponent<PlatformEffector2D>();
-            effector.useOneWay = true;
-            effector.useOneWayGrouping = true;
-            effector.surfaceArc = 170f;
-        }
+        PlatformEffector2D effector = obj.AddComponent<PlatformEffector2D>();
+        effector.useOneWay = true;
+        effector.useOneWayGrouping = true;
+        effector.surfaceArc = 170f;
     }
 
     private static void ApplyAllSortingLayersToLight(Light2D light)

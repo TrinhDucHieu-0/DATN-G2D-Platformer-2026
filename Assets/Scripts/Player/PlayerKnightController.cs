@@ -35,6 +35,8 @@ public class PlayerKnightController : MonoBehaviour
     [SerializeField] private float rollDuration = 0.38f;
     [SerializeField] private float rollCooldown = 0.65f;
     [SerializeField] private float rollInvulnerableDuration = 0.28f;
+    [SerializeField] private int rollEnergyCost = 25;
+    [SerializeField] private float meleeHitEnergyGain = 10f;
 
     [Header("Crouch")]
     [SerializeField] private float crouchMoveSpeed = 2.6f;
@@ -96,6 +98,7 @@ public class PlayerKnightController : MonoBehaviour
 
     private PlayerChargedRangedSkill chargedSkill;
     private PlayerHealth playerHealth;
+    private PlayerEnergy playerEnergy;
 
     private bool baseStatsCached;
     private int baseAttackDamage;
@@ -103,16 +106,22 @@ public class PlayerKnightController : MonoBehaviour
     private float baseJumpForce;
     private float baseRollCooldown;
     private float baseRollInvulnerableDuration;
+    private int baseRollEnergyCost;
     private float skillComboBonusMultiplier;
     private float skillLowHpDamageBonus;
 
     public int FacingDirection => facingDirection;
     public bool IsGrounded => isGrounded;
     public bool IsCrouching => isCrouching;
+    public bool IsAttacking => isAttacking;
+    public bool IsRolling => isRolling;
     public bool IsDead => isDead;
     public bool IsControlLocked => isControlLocked;
     public bool IsBusy => isAttacking || isRolling || isHit;
     public int BaseAttackDamage => attackDamage;
+    public float RollCooldownTotal => rollCooldown;
+    public float RollCooldownRemaining => Mathf.Max(0f, nextRollAllowedTime - Time.time);
+    public int RollEnergyCost => rollEnergyCost;
     public Transform AttackPoint => attackPoint;
     public Animator PlayerAnimator => animator;
     public Vector2 LastSafeGroundedPosition => lastSafeGroundedPosition;
@@ -125,7 +134,8 @@ public class PlayerKnightController : MonoBehaviour
         float jumpMultiplier,
         float rollCooldownMultiplier,
         float bonusRollInvulnDuration,
-        float lowHpDamageBonus)
+        float lowHpDamageBonus,
+        int reducedRollEnergyCost = 0)
     {
         if (!baseStatsCached)
         {
@@ -134,6 +144,7 @@ public class PlayerKnightController : MonoBehaviour
             baseJumpForce = jumpForce;
             baseRollCooldown = rollCooldown;
             baseRollInvulnerableDuration = rollInvulnerableDuration;
+            baseRollEnergyCost = rollEnergyCost;
             baseStatsCached = true;
         }
 
@@ -142,6 +153,7 @@ public class PlayerKnightController : MonoBehaviour
         jumpForce = baseJumpForce * Mathf.Max(0.5f, jumpMultiplier);
         rollCooldown = Mathf.Max(0.15f, baseRollCooldown * Mathf.Max(0.25f, rollCooldownMultiplier));
         rollInvulnerableDuration = Mathf.Max(0.05f, baseRollInvulnerableDuration + Mathf.Max(0f, bonusRollInvulnDuration));
+        rollEnergyCost = Mathf.Max(5, baseRollEnergyCost - Mathf.Max(0, reducedRollEnergyCost));
         skillComboBonusMultiplier = Mathf.Max(0f, comboBonusMultiplier);
         skillLowHpDamageBonus = Mathf.Max(0f, lowHpDamageBonus);
     }
@@ -246,6 +258,7 @@ public class PlayerKnightController : MonoBehaviour
         bodyCollider = GetComponent<CapsuleCollider2D>();
         chargedSkill = GetComponent<PlayerChargedRangedSkill>();
         playerHealth = GetComponent<PlayerHealth>();
+        playerEnergy = GetComponent<PlayerEnergy>() ?? gameObject.AddComponent<PlayerEnergy>();
 
         if (enemyLayer.value == 0)
             enemyLayer = LayerMask.GetMask("Enemy");
@@ -319,7 +332,7 @@ public class PlayerKnightController : MonoBehaviour
 
     private void Update()
     {
-        if (isDead)
+        if (isDead || Time.timeScale <= 0f)
             return;
 
         CheckGround();
@@ -548,12 +561,23 @@ public class PlayerKnightController : MonoBehaviour
         }
 
         Vector2 footBoxSize = new Vector2(0.52f, Mathf.Max(0.14f, groundCheckRadius * 1.1f));
-        Collider2D groundCol = Physics2D.OverlapBox(
+        Collider2D[] groundCols = Physics2D.OverlapBoxAll(
             groundCheck.position,
             footBoxSize,
             0f,
             groundLayer
         );
+
+        Collider2D groundCol = null;
+        for (int i = 0; i < groundCols.Length; i++)
+        {
+            Collider2D c = groundCols[i];
+            if (c != null && !activeDropThroughColliders.Contains(c))
+            {
+                groundCol = c;
+                break;
+            }
+        }
 
         isGrounded = groundCol != null;
 
@@ -614,12 +638,19 @@ public class PlayerKnightController : MonoBehaviour
         }
     }
 
+    private Coroutine dropThroughCoroutine;
+    private readonly System.Collections.Generic.HashSet<Collider2D> activeDropThroughColliders =
+        new System.Collections.Generic.HashSet<Collider2D>();
+
     private void TryJump()
     {
         if (!isGrounded)
             return;
 
         if (isAttacking || isRolling || isHit || isCharging)
+            return;
+
+        if ((WantsCrouchInput() || isCrouching) && TryDropThroughOneWayPlatform())
             return;
 
         if (isCrouching && HasOverheadObstacle())
@@ -632,6 +663,100 @@ public class PlayerKnightController : MonoBehaviour
             jumpForce
         );
         animator.SetTrigger("Jump");
+    }
+
+    private bool TryDropThroughOneWayPlatform()
+    {
+        if (groundCheck == null || bodyCollider == null)
+            return false;
+
+        Vector2 footBoxSize = new Vector2(0.56f, Mathf.Max(0.18f, groundCheckRadius * 1.35f));
+        Collider2D[] hits = Physics2D.OverlapBoxAll(groundCheck.position, footBoxSize, 0f, groundLayer);
+        if (hits == null || hits.Length == 0)
+            return false;
+
+        System.Collections.Generic.List<Collider2D> oneWayCols = new System.Collections.Generic.List<Collider2D>();
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider2D col = hits[i];
+            if (col == null || col.isTrigger || col == bodyCollider)
+                continue;
+
+            bool isOneWay = col.usedByEffector && col.GetComponentInParent<PlatformEffector2D>() != null;
+            if (!isOneWay)
+                return false; // Standing on solid floor, do not drop through.
+
+            oneWayCols.Add(col);
+        }
+
+        if (oneWayCols.Count == 0)
+            return false;
+
+        if (!HasOverheadObstacle())
+            SetCrouchState(false);
+
+        if (dropThroughCoroutine != null)
+            StopCoroutine(dropThroughCoroutine);
+
+        dropThroughCoroutine = StartCoroutine(DropThroughRoutine(oneWayCols));
+        return true;
+    }
+
+    private System.Collections.IEnumerator DropThroughRoutine(System.Collections.Generic.List<Collider2D> platformCols)
+    {
+        for (int i = 0; i < platformCols.Count; i++)
+        {
+            if (platformCols[i] != null && bodyCollider != null)
+            {
+                Physics2D.IgnoreCollision(bodyCollider, platformCols[i], true);
+                activeDropThroughColliders.Add(platformCols[i]);
+            }
+        }
+
+        if (rb != null)
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Min(rb.linearVelocity.y, -4.5f));
+
+        isGrounded = false;
+
+        float elapsed = 0f;
+        const float minIgnoreTime = 0.24f;
+        const float maxIgnoreTime = 0.55f;
+
+        while (elapsed < maxIgnoreTime)
+        {
+            yield return null;
+            elapsed += Time.deltaTime;
+            if (elapsed < minIgnoreTime)
+                continue;
+
+            bool stillOverlapping = false;
+            if (bodyCollider != null)
+            {
+                for (int i = 0; i < platformCols.Count; i++)
+                {
+                    if (platformCols[i] != null && bodyCollider.IsTouching(platformCols[i]))
+                    {
+                        stillOverlapping = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!stillOverlapping)
+                break;
+        }
+
+        for (int i = 0; i < platformCols.Count; i++)
+        {
+            if (platformCols[i] != null)
+            {
+                activeDropThroughColliders.Remove(platformCols[i]);
+                if (bodyCollider != null)
+                    Physics2D.IgnoreCollision(bodyCollider, platformCols[i], false);
+            }
+        }
+
+        dropThroughCoroutine = null;
     }
 
     // =================================
@@ -820,6 +945,7 @@ public class PlayerKnightController : MonoBehaviour
             ? Physics2D.OverlapCircleAll(attackPoint.position, effectiveRadius, enemyLayer)
             : Physics2D.OverlapCircleAll(attackPoint.position, effectiveRadius);
 
+        bool hitAnyEnemy = false;
         foreach (Collider2D enemy in enemies)
         {
             if (enemy == null)
@@ -828,10 +954,16 @@ public class PlayerKnightController : MonoBehaviour
             EnemyHealth enemyHealth =
                 enemy.GetComponentInParent<EnemyHealth>();
 
-            if (enemyHealth != null)
+            if (enemyHealth != null && !enemyHealth.IsDead)
             {
                 enemyHealth.TakeDamage(finalDamage);
+                hitAnyEnemy = true;
             }
+        }
+
+        if (hitAnyEnemy && playerEnergy != null && meleeHitEnergyGain > 0f)
+        {
+            playerEnergy.RestoreEnergy(meleeHitEnergyGain);
         }
     }
 
@@ -941,6 +1073,12 @@ public class PlayerKnightController : MonoBehaviour
 
         if (animator == null)
             return;
+
+        if (playerEnergy != null && !playerEnergy.TryConsume(rollEnergyCost))
+        {
+            PuzzleToastBanner.Show($"Thiếu Nội năng để Lăn né! (Cần {rollEnergyCost})", new Color(1f, 0.84f, 0.30f), 1.1f);
+            return;
+        }
 
         if (Mathf.Abs(moveInput) > 0.1f)
         {

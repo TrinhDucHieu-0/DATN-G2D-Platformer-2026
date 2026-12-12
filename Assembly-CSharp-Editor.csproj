@@ -56,9 +56,12 @@
     <Compile Include="Assets\Editor\PlayerAnimatorSyncEditor.cs" />
     <Compile Include="Assets\Editor\ProjectPolishFixEditor.cs" />
     <Compile Include="Assets\Editor\Map1FixEditor.cs" />
+    <Compile Include="Assets\Editor\ZakumSetupEditor.cs" />
     <Compile Include="Assets\Editor\PlayerVfxSetupEditor.cs" />
     <Compile Include="Assets\Editor\PuzzleBuilderEditor.cs" />
     <Compile Include="Assets\Editor\MonsterAndArenaSetupEditor.cs" />
+    <Compile Include="Assets\Editor\Map2BossArenaBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\Map2BuilderEditor.cs" />
     <Compile Include="Assets\Editor\MagnusBossAndArenaSetupEditor.cs" />
   </ItemGroup>
   <ItemGroup>

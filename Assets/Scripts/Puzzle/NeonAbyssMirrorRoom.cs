@@ -123,15 +123,13 @@ public class NeonAbyssMirrorRoom : MonoBehaviour
         if (bg != null)
             bg.SetActive(false);
 
+        GameObject hubBg = GameObject.Find("HubBackdrop");
+        if (hubBg != null)
+            hubBg.SetActive(false);
+
         // Keep floor BoxCollider2D active, hide tiled platform visual ("no visible platform")
-        GameObject mainGround = GameObject.Find("MainGround");
-        if (mainGround != null)
-        {
-            roomCenterX = mainGround.transform.position.x;
-            SpriteRenderer groundSr = mainGround.GetComponent<SpriteRenderer>();
-            if (groundSr != null)
-                groundSr.enabled = false;
-        }
+        HideGroundVisual("MainGround");
+        HideGroundVisual("HubFloor");
 
         // Hide bulky piano deck slab if present in scene so keys sit cleanly on black mirror floor
         GameObject pianoDeck = GameObject.Find("NeonPianoStageDeck");
@@ -156,6 +154,18 @@ public class NeonAbyssMirrorRoom : MonoBehaviour
 
             CreateNeonMusicAltarPad(musicAltar.transform.position.x);
         }
+    }
+
+    private void HideGroundVisual(string objectName)
+    {
+        GameObject ground = GameObject.Find(objectName);
+        if (ground == null)
+            return;
+
+        roomCenterX = ground.transform.position.x;
+        SpriteRenderer groundSr = ground.GetComponent<SpriteRenderer>();
+        if (groundSr != null)
+            groundSr.enabled = false;
     }
 
     private void CreateNeonMusicAltarPad(float xPos)
@@ -277,7 +287,9 @@ public class NeonAbyssMirrorRoom : MonoBehaviour
             return false;
 
         string n = src.gameObject.name;
-        if (n == "MainGround" || n.StartsWith("BG_Layer_") || n == "Background" ||
+        if (n == "MainGround" || n == "HubFloor" || n.StartsWith("BG_Layer_") ||
+            n == "Background" || n == "HubBackdrop" ||
+            n.StartsWith("Branch_") || n.StartsWith("TrunkBridge_") ||
             n == "NeonPianoStageDeck" || n == "MusicAltarBase")
         {
             return false;

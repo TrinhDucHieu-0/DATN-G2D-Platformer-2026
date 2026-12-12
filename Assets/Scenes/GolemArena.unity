@@ -152,7 +152,7 @@ MonoBehaviour:
   extraArenaBosses: []
   exitPortalPrefab: {fileID: 4246057540617435677, guid: 310644954ba7f194fac2bc660fabf150, type: 3}
   exitPortalSpawnPoint: {fileID: 638967484}
-  nextSceneName: Map1
+  nextSceneName: Map2
   portalSpawnDelay: 1.6
   entryPortalObject: {fileID: 0}
   hideEntryPortalVisualOnEnter: 1

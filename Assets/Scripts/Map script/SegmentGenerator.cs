@@ -30,11 +30,20 @@ public class SegmentGenerator : MonoBehaviour
     private Transform currentExitPoint;
     private static SegmentGenerator preservedInstance;
     private bool isDuplicate;
+    private GameObject playerPrefabSource;
 
     private void Awake()
     {
+        if (player != null && !player.gameObject.scene.IsValid())
+        {
+            playerPrefabSource = player.gameObject;
+        }
+
         if (preservedInstance != null && preservedInstance != this)
         {
+            if (preservedInstance.playerPrefabSource == null && playerPrefabSource != null)
+                preservedInstance.playerPrefabSource = playerPrefabSource;
+
             isDuplicate = true;
             Destroy(gameObject);
         }
@@ -73,14 +82,25 @@ public class SegmentGenerator : MonoBehaviour
         preservedInstance = null;
 
         GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject == null && playerPrefabSource != null)
+        {
+            Vector3 initialPos = restorePlayerPosition ? playerPosition : ResolveFallbackSpawnPosition();
+            playerObject = Instantiate(playerPrefabSource, initialPos, Quaternion.identity);
+            playerObject.name = "Player";
+            SceneManager.MoveGameObjectToScene(playerObject, returnScene);
+        }
+
         if (playerObject != null)
         {
             player = playerObject.transform;
             playerRb = playerObject.GetComponent<Rigidbody2D>();
 
+            PlayerKnightController playerController = playerObject.GetComponent<PlayerKnightController>();
+            if (playerController != null)
+                playerController.SetControlLocked(false);
+
             if (restorePlayerPosition)
             {
-                PlayerKnightController playerController = playerObject.GetComponent<PlayerKnightController>();
                 if (playerController != null)
                 {
                     playerController.TeleportToSafePosition(playerPosition);
@@ -97,6 +117,10 @@ public class SegmentGenerator : MonoBehaviour
                 }
             }
         }
+        else
+        {
+            Debug.LogError("[SegmentGenerator] RestoreAfterPuzzle không tìm thấy Player hoặc PlayerPrefab để hồi sinh!", this);
+        }
 
         cameraFollow = Camera.main != null ? Camera.main.GetComponent<CameraFollow>() : null;
         if (cameraFollow != null)
@@ -104,6 +128,7 @@ public class SegmentGenerator : MonoBehaviour
             cameraFollow.SetTarget(player);
             if (spawnedSegments.Count >= 2)
                 ConfigureCameraBounds(spawnedSegments[0], spawnedSegments[spawnedSegments.Count - 1]);
+            cameraFollow.SnapToTarget();
         }
 
         PuzzlePortal[] puzzlePortals = GetComponentsInChildren<PuzzlePortal>(true);
@@ -393,6 +418,7 @@ public class SegmentGenerator : MonoBehaviour
         }
         else if (player != null && !player.gameObject.scene.IsValid())
         {
+            playerPrefabSource = player.gameObject;
             GameObject spawned = Instantiate(player.gameObject, spawnPosition, Quaternion.identity);
             spawned.name = "Player";
             player = spawned.transform;
@@ -418,9 +444,27 @@ public class SegmentGenerator : MonoBehaviour
         }
 
         if (cameraFollow != null)
+        {
             cameraFollow.SetTarget(player);
+            cameraFollow.SnapToTarget();
+        }
 
         Physics2D.SyncTransforms();
+    }
+
+    private Vector3 ResolveFallbackSpawnPosition()
+    {
+        if (spawnedSegments.Count > 0 && spawnedSegments[0] != null)
+        {
+            MapSegment first = spawnedSegments[0];
+            if (first.playerSpawnPoint != null)
+                return first.playerSpawnPoint.position;
+            if (first.entryPoint != null)
+                return first.entryPoint.position;
+            return first.transform.position;
+        }
+
+        return startPosition;
     }
 
     // =========================================

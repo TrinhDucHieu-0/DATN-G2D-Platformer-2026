@@ -29,6 +29,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/SkillTreeHub.unity
     guid: d8db8700634f63548bc1a717b0d91696
+  - enabled: 1
+    path: Assets/Scenes/Map2.unity
+    guid: 124b1446e16b8e7488e3eaaf07761ab8
+  - enabled: 1
+    path: Assets/Scenes/Map2BossArena.unity
+    guid: 3f53d6b548271d244b293a60a259d775
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
