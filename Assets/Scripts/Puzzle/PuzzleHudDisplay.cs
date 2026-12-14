@@ -5,20 +5,44 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Full in-game Player HUD overlay:
-/// - Top-Left: Smooth HP bar with damage trail, Reserve Health Potion [H] slot, Gold & ATK badge.
-/// - Bottom-Left: Compact Combat Skill/Action bar (Slash [J], Charged Wave [Q], Roll [Shift], Crouch [S]).
-/// - Top-Right: Current Zone banner + Pause / Controls Menu [P] button.
+/// Full in-game Player HUD overlay (Neon-Abyss inspired):
+/// - Top-Left: Compact HP bar with damage trail, Reserve Health Potion [H] slot, Gold & ATK badge.
+/// - Bottom-Left: Vertical 5-segment Energy bar (20 EN/block, Yellow 0..100 -> Purple >100..200),
+///   4-diamond Skill cluster (Kiếm Khí [Q] + 3 empty slots for future skills) & empty Ultimate diamond.
+/// - Top-Right: Current Zone banner, Character Stats [C] & Pause/Controls Menu [P] buttons.
 /// </summary>
 public class PuzzleHudDisplay : MonoBehaviour
 {
+    public readonly struct SkillSlotVisualState
+    {
+        public readonly bool HasSkill;
+        public readonly float FillAmount; // 0..1 radial/vertical overlay (charge or cooldown)
+        public readonly Color FrameTint;
+        public readonly Color IconTint;
+        public readonly string StatusText;
+
+        public SkillSlotVisualState(bool hasSkill, float fillAmount, Color frameTint, Color iconTint, string statusText)
+        {
+            HasSkill = hasSkill;
+            FillAmount = fillAmount;
+            FrameTint = frameTint;
+            IconTint = iconTint;
+            StatusText = statusText;
+        }
+    }
+
     private const float HpBarWidth = 310f;
     private const float HpBarHeight = 20f;
-    private const float EnergyBarHeight = 16f;
+    private const int EnergySegmentCount = 5;
+    private const float EnergyPerSegment = 20f;
 
-    // Cached procedural icons
+    // Cached procedural icons & Neon-Abyss UI sprites
     private static Sprite heartIconSprite;
-    private static Sprite energyIconSprite;
+    private static Sprite energySegmentSprite;
+    private static Sprite diamondOutlineSprite;
+    private static Sprite diamondFillSprite;
+    private static Sprite ultimateFrameSprite;
+    private static Sprite swordWaveIconSprite;
     private static Sprite flaskIconSprite;
     private static Sprite coinIconSprite;
 
@@ -29,32 +53,37 @@ public class PuzzleHudDisplay : MonoBehaviour
     private Image hpTrailFill;
     private Image hpFill;
     private Text hpText;
-    private Image energyTrackBg;
-    private Outline energyTrackOutline;
-    private Image energyFill;
-    private GameObject energyMidTick;
-    private Text energyText;
     private Image flaskBgImage;
     private Text potionText;
     private Text goldText;
     private Text atkText;
     private Text lowHpBadgeText;
 
-    // Bottom-Left Combat Action Slots
-    private Image slashSlotBg;
-    private Image waveSlotBg;
-    private Image waveOverlayFill;
-    private Text waveSubText;
-    private Image rollSlotBg;
-    private Image rollCooldownOverlay;
-    private Text rollSubText;
-    private Image crouchSlotBg;
+    // Bottom-Left Vertical 5-Block Energy Bar (20 EN each; Purple when > 100)
+    private Image[] energySegmentBgs;
+    private Image[] energySegmentFills;
+    private Image energySpineBar;
+    private Text energyValueText;
+
+    // Bottom-Left 4 Skill Diamonds + 1 Ultimate Diamond
+    private readonly Image[] skillDiamondBgs = new Image[4];
+    private readonly Image[] skillDiamondIcons = new Image[4];
+    private readonly Image[] skillDiamondOverlays = new Image[4];
+    private readonly Text[] skillDiamondTexts = new Text[4];
+    private readonly System.Func<SkillSlotVisualState>[] customSkillStateProviders = new System.Func<SkillSlotVisualState>[4];
+
+    private Image ultimateBg;
+    private Image ultimateIcon;
+    private Image ultimateOverlay;
+    private Text ultimateText;
+    private System.Func<SkillSlotVisualState> customUltimateStateProvider;
 
     // Top-Right Zone & Menu
     private Text zoneTitleText;
     private bool isPauseOpen;
     private Text pauseStatsText;
     private Button returnHubButton;
+    private CharacterStatsPanel statsPanel;
 
     // Live gameplay refs
     private PlayerHealth playerHealth;
@@ -73,6 +102,8 @@ public class PuzzleHudDisplay : MonoBehaviour
         EnsureEventSystemExists();
         BuildHudCanvas();
         BuildPauseModal();
+        statsPanel = gameObject.AddComponent<CharacterStatsPanel>();
+        statsPanel.Initialize();
     }
 
     private static void EnsureEventSystemExists()
@@ -110,16 +141,32 @@ public class PuzzleHudDisplay : MonoBehaviour
 
     private void Update()
     {
+        bool skillTreeOpen = SkillTreeManager.Instance != null && SkillTreeManager.Instance.IsTreeUiOpen;
+
         if (Input.GetKeyDown(KeyCode.P))
         {
-            bool skillTreeOpen = SkillTreeManager.Instance != null && SkillTreeManager.Instance.IsTreeUiOpen;
             if (!skillTreeOpen)
                 TogglePauseMenu();
+        }
+        else if (Input.GetKeyDown(KeyCode.C) && !isPauseOpen && !skillTreeOpen)
+        {
+            if (statsPanel != null)
+                statsPanel.Toggle();
+        }
+        else if (Input.GetKeyDown(KeyCode.Escape) && statsPanel != null && statsPanel.IsOpen)
+        {
+            statsPanel.SetOpen(false);
         }
 
         ResolvePlayerRefs();
         UpdateTopLeftStatus();
         UpdateBottomLeftSkillBar();
+
+        if (statsPanel != null)
+        {
+            statsPanel.BindPlayer(playerHealth, playerEnergy, playerController, chargedSkill);
+            statsPanel.TickUpdate();
+        }
     }
 
     private void ResolvePlayerRefs()
@@ -164,20 +211,20 @@ public class PuzzleHudDisplay : MonoBehaviour
     {
         hudCanvas = PuzzleUIFactory.CreateOverlayCanvas("PuzzleStatusHudCanvas", 40);
 
-        // --- TOP-LEFT: PLAYER STATUS PANEL ---
+        // --- TOP-LEFT: COMPACT PLAYER STATUS PANEL ---
         RectTransform statusBox = CreateBorderedPanel(
             hudCanvas.transform,
             "PlayerStatusPanel",
             new Vector2(0f, 1f),
             new Vector2(0f, 1f),
-            new Vector2(205f, -81f),
-            new Vector2(374f, 134f),
+            new Vector2(205f, -68f),
+            new Vector2(374f, 108f),
             new Color(0.05f, 0.07f, 0.12f, 0.86f),
             new Color(0.86f, 0.72f, 0.34f, 0.72f)
         );
 
         // Heart icon
-        CreateIcon(statusBox, "HeartIcon", GetHeartIcon(), new Vector2(0f, 1f), new Vector2(24f, -24f), new Vector2(24f, 24f), Color.white);
+        CreateIcon(statusBox, "HeartIcon", GetHeartIcon(), new Vector2(0f, 1f), new Vector2(24f, -22f), new Vector2(24f, 24f), Color.white);
 
         // HP Bar Track + Trail + Fill
         RectTransform hpTrack = PuzzleUIFactory.CreatePanel(
@@ -185,7 +232,7 @@ public class PuzzleHudDisplay : MonoBehaviour
             "HpTrack",
             new Vector2(0f, 1f),
             new Vector2(0f, 1f),
-            new Vector2(198f, -24f),
+            new Vector2(198f, -22f),
             new Vector2(HpBarWidth, HpBarHeight),
             new Color(0.14f, 0.06f, 0.08f, 1f)
         );
@@ -241,67 +288,11 @@ public class PuzzleHudDisplay : MonoBehaviour
             new Color(1f, 0.42f, 0.35f, 1f),
             new Vector2(1f, 1f),
             new Vector2(1f, 1f),
-            new Vector2(-58f, -24f),
+            new Vector2(-58f, -22f),
             new Vector2(96f, 18f)
         );
         lowHpBadgeText.fontStyle = FontStyle.Bold;
         lowHpBadgeText.gameObject.SetActive(false);
-
-        // Energy Bar (Yellow 0..100, Purple > 100 up to 200 when Limit-Broken)
-        CreateIcon(statusBox, "EnergyIcon", GetEnergyIcon(), new Vector2(0f, 1f), new Vector2(24f, -49f), new Vector2(22f, 22f), Color.white);
-
-        RectTransform energyTrack = PuzzleUIFactory.CreatePanel(
-            statusBox,
-            "EnergyTrack",
-            new Vector2(0f, 1f),
-            new Vector2(0f, 1f),
-            new Vector2(198f, -49f),
-            new Vector2(HpBarWidth, EnergyBarHeight),
-            new Color(0.14f, 0.11f, 0.04f, 1f)
-        );
-        energyTrackBg = energyTrack.GetComponent<Image>();
-        energyTrackOutline = energyTrack.gameObject.AddComponent<Outline>();
-        energyTrackOutline.effectColor = new Color(0f, 0f, 0f, 0.85f);
-        energyTrackOutline.effectDistance = new Vector2(1.1f, -1.1f);
-
-        RectTransform energyFillRect = PuzzleUIFactory.CreatePanel(
-            energyTrack,
-            "EnergyFill",
-            new Vector2(0f, 0.5f),
-            new Vector2(0f, 0.5f),
-            Vector2.zero,
-            new Vector2(HpBarWidth, EnergyBarHeight),
-            new Color(0.98f, 0.80f, 0.16f, 1f)
-        );
-        energyFillRect.pivot = new Vector2(0f, 0.5f);
-        energyFill = energyFillRect.GetComponent<Image>();
-
-        RectTransform tickRect = PuzzleUIFactory.CreatePanel(
-            energyTrack,
-            "Energy100Marker",
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f),
-            Vector2.zero,
-            new Vector2(2f, EnergyBarHeight + 2f),
-            new Color(1f, 1f, 1f, 0.65f)
-        );
-        energyMidTick = tickRect.gameObject;
-        energyMidTick.SetActive(false);
-
-        energyText = PuzzleUIFactory.CreateText(
-            energyTrack,
-            "EnergyText",
-            "Nội năng: 100 / 100",
-            12,
-            TextAnchor.MiddleCenter,
-            Color.white,
-            Vector2.zero,
-            Vector2.one,
-            Vector2.zero,
-            Vector2.zero
-        );
-        energyText.fontStyle = FontStyle.Bold;
-        AddTextShadow(energyText);
 
         // Reserve Potion Clickable Slot [H]
         RectTransform potionSlot = PuzzleUIFactory.CreatePanel(
@@ -309,7 +300,7 @@ public class PuzzleHudDisplay : MonoBehaviour
             "PotionSlot",
             new Vector2(0f, 1f),
             new Vector2(0f, 1f),
-            new Vector2(106f, -81f),
+            new Vector2(106f, -55f),
             new Vector2(188f, 28f),
             new Color(0.10f, 0.17f, 0.24f, 0.95f)
         );
@@ -342,7 +333,7 @@ public class PuzzleHudDisplay : MonoBehaviour
         potionText.fontStyle = FontStyle.Bold;
 
         // Gold & ATK Row
-        CreateIcon(statusBox, "CoinIcon", GetCoinIcon(), new Vector2(0f, 0f), new Vector2(24f, 20f), new Vector2(20f, 20f), Color.white);
+        CreateIcon(statusBox, "CoinIcon", GetCoinIcon(), new Vector2(0f, 0f), new Vector2(24f, 18f), new Vector2(20f, 20f), Color.white);
         goldText = PuzzleUIFactory.CreateText(
             statusBox,
             "GoldText",
@@ -352,7 +343,7 @@ public class PuzzleHudDisplay : MonoBehaviour
             new Color(1f, 0.86f, 0.34f),
             new Vector2(0f, 0f),
             new Vector2(0f, 0f),
-            new Vector2(124f, 20f),
+            new Vector2(124f, 18f),
             new Vector2(170f, 26f)
         );
         goldText.fontStyle = FontStyle.Bold;
@@ -366,36 +357,22 @@ public class PuzzleHudDisplay : MonoBehaviour
             new Color(0.95f, 0.68f, 0.42f),
             new Vector2(1f, 0f),
             new Vector2(1f, 0f),
-            new Vector2(-64f, 20f),
+            new Vector2(-64f, 18f),
             new Vector2(104f, 26f)
         );
         atkText.fontStyle = FontStyle.Bold;
 
-        // --- BOTTOM-LEFT: COMPACT COMBAT SKILL BAR ---
-        RectTransform skillBar = CreateBorderedPanel(
-            hudCanvas.transform,
-            "CombatSkillBar",
-            new Vector2(0f, 0f),
-            new Vector2(0f, 0f),
-            new Vector2(184f, 44f),
-            new Vector2(336f, 56f),
-            new Color(0.05f, 0.07f, 0.12f, 0.84f),
-            new Color(0.45f, 0.56f, 0.72f, 0.55f)
-        );
+        // --- BOTTOM-LEFT: VERTICAL 5-BLOCK ENERGY BAR (20 EN EACH) + 4 SKILL DIAMONDS + EMPTY ULTIMATE ---
+        BuildBottomLeftNeonHud();
 
-        slashSlotBg = CreateSkillSlot(skillBar, "SlashSlot", -122f, "J", "Chém", new Color(0.18f, 0.22f, 0.30f, 0.95f), out _, out _);
-        waveSlotBg = CreateSkillSlot(skillBar, "WaveSlot", -41f, "Q", "Kiếm Khí", new Color(0.14f, 0.22f, 0.34f, 0.95f), out waveOverlayFill, out waveSubText);
-        rollSlotBg = CreateSkillSlot(skillBar, "RollSlot", 40f, "Shift", "Lăn Né", new Color(0.14f, 0.25f, 0.28f, 0.95f), out rollCooldownOverlay, out rollSubText);
-        crouchSlotBg = CreateSkillSlot(skillBar, "CrouchSlot", 121f, "S/Ctrl", "Ngồi", new Color(0.18f, 0.20f, 0.26f, 0.95f), out _, out _);
-
-        // --- TOP-RIGHT: ZONE TITLE & MENU BUTTON ---
+        // --- TOP-RIGHT: ZONE TITLE, STATS [C] & MENU [P] BUTTONS ---
         RectTransform topRightBox = CreateBorderedPanel(
             hudCanvas.transform,
             "ZoneMenuBar",
             new Vector2(1f, 1f),
             new Vector2(1f, 1f),
-            new Vector2(-190f, -42f),
-            new Vector2(348f, 52f),
+            new Vector2(-244f, -42f),
+            new Vector2(456f, 52f),
             new Color(0.05f, 0.07f, 0.12f, 0.84f),
             new Color(0.86f, 0.72f, 0.34f, 0.65f)
         );
@@ -409,10 +386,28 @@ public class PuzzleHudDisplay : MonoBehaviour
             new Color(0.95f, 0.93f, 0.86f),
             new Vector2(0f, 0f),
             new Vector2(1f, 1f),
-            new Vector2(-42f, 0f),
-            new Vector2(-108f, -8f)
+            new Vector2(-94f, 0f),
+            new Vector2(-214f, -8f)
         );
         zoneTitleText.fontStyle = FontStyle.Bold;
+
+        Button statsBtn = PuzzleUIFactory.CreateButton(
+            topRightBox,
+            "StatsButton",
+            "Chỉ Số [C]",
+            new Vector2(1f, 0.5f),
+            new Vector2(1f, 0.5f),
+            new Vector2(-150f, 0f),
+            new Vector2(96f, 34f),
+            new Color(0.16f, 0.32f, 0.44f, 0.96f),
+            13
+        );
+        statsBtn.onClick.AddListener(() =>
+        {
+            bool skillTreeOpen = SkillTreeManager.Instance != null && SkillTreeManager.Instance.IsTreeUiOpen;
+            if (!isPauseOpen && !skillTreeOpen && statsPanel != null)
+                statsPanel.Toggle();
+        });
 
         Button menuBtn = PuzzleUIFactory.CreateButton(
             topRightBox,
@@ -420,78 +415,251 @@ public class PuzzleHudDisplay : MonoBehaviour
             "Menu [P]",
             new Vector2(1f, 0.5f),
             new Vector2(1f, 0.5f),
-            new Vector2(-54f, 0f),
-            new Vector2(92f, 34f),
+            new Vector2(-52f, 0f),
+            new Vector2(90f, 34f),
             new Color(0.18f, 0.26f, 0.40f, 0.95f),
-            14
+            13
         );
         menuBtn.onClick.AddListener(TogglePauseMenu);
     }
 
-    private Image CreateSkillSlot(
-        Transform parent,
-        string name,
-        float xPos,
-        string keyLabel,
-        string actionLabel,
-        Color bgColor,
-        out Image overlayFill,
-        out Text subText)
+    private void BuildBottomLeftNeonHud()
     {
-        RectTransform slot = PuzzleUIFactory.CreatePanel(
-            parent,
-            name,
-            new Vector2(0.5f, 0.5f),
-            new Vector2(0.5f, 0.5f),
-            new Vector2(xPos, 0f),
-            new Vector2(74f, 42f),
-            bgColor
-        );
-        Outline outline = slot.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0.75f, 0.84f, 0.96f, 0.4f);
-        outline.effectDistance = new Vector2(1f, -1f);
+        // Vertical 5-segment slanted Energy Stack (left edge, above the 4-diamond cluster)
+        energySegmentBgs = new Image[EnergySegmentCount];
+        energySegmentFills = new Image[EnergySegmentCount];
 
-        RectTransform overlayRect = PuzzleUIFactory.CreatePanel(
-            slot,
-            "OverlayFill",
-            new Vector2(0f, 0f),
-            new Vector2(1f, 0f),
+        const float startX = 36f;
+        const float startY = 148f;
+        const float stepY = 33f;
+
+        Sprite segSprite = GetEnergySegmentSprite();
+        for (int i = 0; i < EnergySegmentCount; i++)
+        {
+            float y = startY + i * stepY;
+
+            GameObject bgObj = new GameObject($"EnergySegBg_{i}");
+            bgObj.transform.SetParent(hudCanvas.transform, false);
+            RectTransform bgRt = bgObj.AddComponent<RectTransform>();
+            bgRt.anchorMin = Vector2.zero;
+            bgRt.anchorMax = Vector2.zero;
+            bgRt.anchoredPosition = new Vector2(startX, y);
+            bgRt.sizeDelta = new Vector2(24f, 34f);
+
+            Image bgImg = bgObj.AddComponent<Image>();
+            bgImg.sprite = segSprite;
+            bgImg.color = new Color(0.36f, 0.18f, 0.08f, 0.95f);
+            energySegmentBgs[i] = bgImg;
+
+            GameObject fillObj = new GameObject($"EnergySegFill_{i}");
+            fillObj.transform.SetParent(bgObj.transform, false);
+            RectTransform fillRt = fillObj.AddComponent<RectTransform>();
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = Vector2.one;
+            fillRt.anchoredPosition = Vector2.zero;
+            fillRt.sizeDelta = Vector2.zero;
+
+            Image fillImg = fillObj.AddComponent<Image>();
+            fillImg.sprite = segSprite;
+            fillImg.type = Image.Type.Filled;
+            fillImg.fillMethod = Image.FillMethod.Vertical;
+            fillImg.fillOrigin = (int)Image.OriginVertical.Bottom;
+            fillImg.fillAmount = 1f;
+            fillImg.color = new Color(1f, 0.76f, 0.18f, 1f);
+            energySegmentFills[i] = fillImg;
+        }
+
+        // Thin Neon-Abyss spine line next to the 5 segments
+        RectTransform spineRt = PuzzleUIFactory.CreatePanel(
+            hudCanvas.transform,
+            "EnergySpine",
             Vector2.zero,
             Vector2.zero,
-            new Color(0.35f, 0.85f, 1f, 0.35f)
+            new Vector2(startX + 18f, startY + 2f * stepY),
+            new Vector2(3f, EnergySegmentCount * stepY - 6f),
+            new Color(0.18f, 0.34f, 0.56f, 0.85f)
         );
-        overlayRect.pivot = new Vector2(0.5f, 0f);
-        overlayFill = overlayRect.GetComponent<Image>();
-        overlayFill.gameObject.SetActive(false);
+        energySpineBar = spineRt.GetComponent<Image>();
 
-        Text keyTxt = PuzzleUIFactory.CreateText(
-            slot,
-            "Key",
-            $"[{keyLabel}]",
-            12,
-            TextAnchor.UpperCenter,
-            new Color(1f, 0.88f, 0.42f),
-            new Vector2(0f, 0.46f),
-            new Vector2(1f, 1f),
+        energyValueText = PuzzleUIFactory.CreateText(
+            hudCanvas.transform,
+            "EnergyValueText",
+            "100",
+            14,
+            TextAnchor.MiddleLeft,
+            new Color(1f, 0.82f, 0.25f),
             Vector2.zero,
-            new Vector2(-4f, -2f)
+            Vector2.zero,
+            new Vector2(startX + 46f, startY + 2f),
+            new Vector2(72f, 22f)
         );
-        keyTxt.fontStyle = FontStyle.Bold;
+        energyValueText.fontStyle = FontStyle.Bold;
+        AddTextShadow(energyValueText);
 
-        subText = PuzzleUIFactory.CreateText(
-            slot,
-            "Action",
-            actionLabel,
-            11,
+        // 4 Skill Diamonds in cross formation (Slot 0 Top = Kiếm Khí [Q], Slots 1..3 = Empty for future skills)
+        Vector2[] diamondPositions =
+        {
+            new Vector2(74f, 102f), // 0: Top (Kiếm Khí [Q])
+            new Vector2(45f, 73f),  // 1: Left (Empty)
+            new Vector2(103f, 73f), // 2: Right (Empty)
+            new Vector2(74f, 44f)   // 3: Bottom (Empty)
+        };
+
+        for (int i = 0; i < 4; i++)
+        {
+            CreateDiamondSlot(
+                $"SkillDiamond_{i}",
+                diamondPositions[i],
+                48f,
+                i == 0 ? GetSwordWaveIconSprite() : null,
+                i == 0 ? "Q" : string.Empty,
+                isUltimate: false,
+                out skillDiamondBgs[i],
+                out skillDiamondIcons[i],
+                out skillDiamondOverlays[i],
+                out skillDiamondTexts[i]
+            );
+        }
+
+        // Larger Ultimate Diamond right beside the cluster (Empty for future Ultimate)
+        CreateDiamondSlot(
+            "UltimateDiamond",
+            new Vector2(166f, 68f),
+            72f,
+            null,
+            string.Empty,
+            isUltimate: true,
+            out ultimateBg,
+            out ultimateIcon,
+            out ultimateOverlay,
+            out ultimateText
+        );
+    }
+
+    private void CreateDiamondSlot(
+        string name,
+        Vector2 pos,
+        float size,
+        Sprite defaultIcon,
+        string defaultLabel,
+        bool isUltimate,
+        out Image bgImage,
+        out Image iconImage,
+        out Image overlayImage,
+        out Text labelText)
+    {
+        GameObject root = new GameObject(name);
+        root.transform.SetParent(hudCanvas.transform, false);
+        RectTransform rt = root.AddComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.zero;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = new Vector2(size, size);
+
+        // Dark diamond interior fill
+        GameObject fillObj = new GameObject("FillBg");
+        fillObj.transform.SetParent(root.transform, false);
+        RectTransform fillRt = fillObj.AddComponent<RectTransform>();
+        fillRt.anchorMin = Vector2.zero;
+        fillRt.anchorMax = Vector2.one;
+        fillRt.sizeDelta = Vector2.zero;
+        bgImage = fillObj.AddComponent<Image>();
+        bgImage.sprite = GetDiamondFillSprite();
+        bgImage.color = defaultIcon != null
+            ? new Color(0.08f, 0.22f, 0.36f, 0.96f)
+            : new Color(0.05f, 0.08f, 0.14f, 0.88f);
+
+        // Diamond frame outline (Ultimate uses larger chevron-bordered frame)
+        GameObject borderObj = new GameObject("FrameBorder");
+        borderObj.transform.SetParent(root.transform, false);
+        RectTransform borderRt = borderObj.AddComponent<RectTransform>();
+        borderRt.anchorMin = Vector2.zero;
+        borderRt.anchorMax = Vector2.one;
+        borderRt.sizeDelta = Vector2.zero;
+        Image borderImg = borderObj.AddComponent<Image>();
+        borderImg.sprite = isUltimate ? GetUltimateFrameSprite() : GetDiamondOutlineSprite();
+        borderImg.color = defaultIcon != null
+            ? new Color(0.32f, 0.84f, 1f, 0.95f)
+            : new Color(0.18f, 0.30f, 0.48f, 0.85f);
+
+        // Vertical charge/cooldown overlay clipped in diamond silhouette
+        GameObject ovObj = new GameObject("StateOverlay");
+        ovObj.transform.SetParent(root.transform, false);
+        RectTransform ovRt = ovObj.AddComponent<RectTransform>();
+        ovRt.anchorMin = Vector2.zero;
+        ovRt.anchorMax = Vector2.one;
+        ovRt.sizeDelta = Vector2.zero;
+        overlayImage = ovObj.AddComponent<Image>();
+        overlayImage.sprite = GetDiamondFillSprite();
+        overlayImage.type = Image.Type.Filled;
+        overlayImage.fillMethod = Image.FillMethod.Vertical;
+        overlayImage.fillOrigin = (int)Image.OriginVertical.Bottom;
+        overlayImage.fillAmount = 0f;
+        overlayImage.color = new Color(0.35f, 0.90f, 1f, 0.42f);
+        overlayImage.gameObject.SetActive(false);
+
+        // Centered pixel icon
+        GameObject icObj = new GameObject("Icon");
+        icObj.transform.SetParent(root.transform, false);
+        RectTransform icRt = icObj.AddComponent<RectTransform>();
+        icRt.anchorMin = new Vector2(0.5f, 0.5f);
+        icRt.anchorMax = new Vector2(0.5f, 0.5f);
+        icRt.sizeDelta = new Vector2(size * 0.48f, size * 0.48f);
+        iconImage = icObj.AddComponent<Image>();
+        iconImage.sprite = defaultIcon;
+        iconImage.preserveAspect = true;
+        iconImage.color = defaultIcon != null ? new Color(0.52f, 0.96f, 1f, 1f) : Color.clear;
+        iconImage.enabled = defaultIcon != null;
+
+        labelText = PuzzleUIFactory.CreateText(
+            root.transform,
+            "KeyOrStateLabel",
+            defaultLabel,
+            isUltimate ? 11 : 10,
             TextAnchor.LowerCenter,
-            new Color(0.90f, 0.94f, 1f),
+            new Color(1f, 0.92f, 0.52f),
             new Vector2(0f, 0f),
-            new Vector2(1f, 0.56f),
-            Vector2.zero,
-            new Vector2(-4f, -2f)
+            new Vector2(1f, 0.42f),
+            new Vector2(0f, -2f),
+            Vector2.zero
         );
+        labelText.fontStyle = FontStyle.Bold;
+        AddTextShadow(labelText);
+    }
 
-        return slot.GetComponent<Image>();
+    /// <summary>
+    /// Binds a future active skill into one of the 4 Bottom-Left skill diamonds (index 0..3).
+    /// </summary>
+    public void ConfigureSkillDiamond(int slotIndex, Sprite icon, string keyLabel, System.Func<SkillSlotVisualState> stateProvider)
+    {
+        if (slotIndex < 0 || slotIndex >= 4)
+            return;
+
+        customSkillStateProviders[slotIndex] = stateProvider;
+        if (skillDiamondIcons[slotIndex] != null)
+        {
+            skillDiamondIcons[slotIndex].sprite = icon;
+            skillDiamondIcons[slotIndex].enabled = icon != null;
+            skillDiamondIcons[slotIndex].color = icon != null ? Color.white : Color.clear;
+        }
+        if (skillDiamondTexts[slotIndex] != null)
+            skillDiamondTexts[slotIndex].text = keyLabel ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Binds a future Ultimate skill into the Bottom-Left Ultimate diamond slot.
+    /// </summary>
+    public void ConfigureUltimateDiamond(Sprite icon, string keyLabel, System.Func<SkillSlotVisualState> stateProvider)
+    {
+        customUltimateStateProvider = stateProvider;
+        if (ultimateIcon != null)
+        {
+            ultimateIcon.sprite = icon;
+            ultimateIcon.enabled = icon != null;
+            ultimateIcon.color = icon != null ? Color.white : Color.clear;
+        }
+        if (ultimateText != null)
+            ultimateText.text = keyLabel ?? string.Empty;
     }
 
     private void BuildPauseModal()
@@ -567,7 +735,7 @@ public class PuzzleHudDisplay : MonoBehaviour
             "• Giữ Q / K / J / Chuột phải : Tụ lực phóng Kiếm Khí (30–60 Nội năng)\n" +
             "• Left Shift : Lăn né (25 Nội năng, bất tử ngắn)\n" +
             "• Đánh trúng quái (J) : Miễn phí & Hồi +10 Nội năng / nhát trúng\n" +
-            "• H : Uống Bình Máu dự trữ (Hồi 100% HP)\n" +
+            "• H : Uống Bình Máu dự trữ (Hồi 100% HP)  |  C : Bảng Chỉ Số Hiệp Sĩ Bạc\n" +
             "• E : Vào cổng Puzzle / Nói chuyện NPC  |  Tab : Mở Cây Kỹ Năng (tại Hub)",
             16,
             TextAnchor.UpperLeft,
@@ -708,94 +876,53 @@ public class PuzzleHudDisplay : MonoBehaviour
 
     private void UpdateEnergyBarVisuals()
     {
-        if (playerEnergy == null || energyFill == null || energyText == null)
+        if (playerEnergy == null || energySegmentFills == null || energySegmentBgs == null)
             return;
 
-        int maxEn = Mathf.Max(1, playerEnergy.MaxEnergy);
-        int curEnInt = playerEnergy.CurrentEnergyInt;
-        float ratio = Mathf.Clamp01(playerEnergy.CurrentEnergy / maxEn);
+        float cur = playerEnergy.CurrentEnergy;
+        int curInt = playerEnergy.CurrentEnergyInt;
+        int maxInt = Mathf.Max(1, playerEnergy.MaxEnergy);
         bool isPurple = playerEnergy.IsOverchargedPurple;
 
-        energyFill.rectTransform.sizeDelta = new Vector2(HpBarWidth * ratio, EnergyBarHeight);
-        energyFill.color = isPurple
-            ? new Color(0.72f, 0.30f, 0.98f, 1f)
-            : new Color(0.98f, 0.80f, 0.16f, 1f);
+        Color normalBg = new Color(0.40f, 0.20f, 0.08f, 0.96f);
+        Color normalFill = new Color(1f, 0.78f, 0.16f, 1f);
+        Color purpleBaseBg = new Color(0.34f, 0.14f, 0.52f, 0.96f);
+        Color purpleOverFill = new Color(0.82f, 0.40f, 1f, 1f);
 
-        if (energyTrackBg != null)
+        float displayedEnergyIn5Blocks = isPurple ? Mathf.Max(0f, cur - PlayerEnergy.BaseMaxEnergy) : cur;
+
+        for (int i = 0; i < EnergySegmentCount; i++)
         {
-            energyTrackBg.color = isPurple
-                ? new Color(0.16f, 0.06f, 0.22f, 1f)
-                : new Color(0.14f, 0.11f, 0.04f, 1f);
+            float blockFill = Mathf.Clamp01((displayedEnergyIn5Blocks - i * EnergyPerSegment) / EnergyPerSegment);
+            energySegmentBgs[i].color = isPurple ? purpleBaseBg : normalBg;
+            energySegmentFills[i].color = isPurple ? purpleOverFill : normalFill;
+            energySegmentFills[i].fillAmount = blockFill;
         }
 
-        if (energyTrackOutline != null)
+        if (energySpineBar != null)
         {
-            energyTrackOutline.effectColor = isPurple
-                ? new Color(0.78f, 0.42f, 1f, 0.90f)
-                : new Color(0f, 0f, 0f, 0.85f);
+            energySpineBar.color = isPurple
+                ? new Color(0.75f, 0.40f, 0.98f, 0.92f)
+                : new Color(0.24f, 0.46f, 0.72f, 0.85f);
         }
 
-        if (energyMidTick != null)
-            energyMidTick.SetActive(playerEnergy.IsLimitBroken);
-
-        energyText.text = isPurple
-            ? $"Nội năng: {curEnInt} / {maxEn} (ĐỘT PHÁ)"
-            : $"Nội năng: {curEnInt} / {maxEn}";
-        energyText.color = isPurple ? new Color(0.96f, 0.88f, 1f) : Color.white;
+        if (energyValueText != null)
+        {
+            energyValueText.text = isPurple ? $"{curInt}/{maxInt}" : $"{curInt}";
+            energyValueText.color = isPurple
+                ? new Color(0.88f, 0.62f, 1f)
+                : new Color(1f, 0.84f, 0.28f);
+        }
     }
 
     private void UpdateBottomLeftSkillBar()
     {
-        if (playerController == null)
-            return;
-
-        if (slashSlotBg != null)
+        // Slot 0 default: Kiếm Khí [Q] (unless overridden by a custom skill provider)
+        if (customSkillStateProviders[0] != null)
         {
-            slashSlotBg.color = playerController.IsAttacking
-                ? new Color(0.42f, 0.34f, 0.14f, 1f)
-                : new Color(0.16f, 0.20f, 0.28f, 0.95f);
+            ApplySlotState(skillDiamondBgs[0], skillDiamondIcons[0], skillDiamondOverlays[0], skillDiamondTexts[0], customSkillStateProviders[0].Invoke());
         }
-
-        if (crouchSlotBg != null)
-        {
-            crouchSlotBg.color = playerController.IsCrouching
-                ? new Color(0.18f, 0.42f, 0.28f, 1f)
-                : new Color(0.16f, 0.18f, 0.25f, 0.95f);
-        }
-
-        if (rollSlotBg != null && rollCooldownOverlay != null && rollSubText != null)
-        {
-            float cd = playerController.RollCooldownRemaining;
-            float total = Mathf.Max(0.01f, playerController.RollCooldownTotal);
-            if (playerController.IsRolling)
-            {
-                rollSlotBg.color = new Color(0.18f, 0.48f, 0.56f, 1f);
-                rollCooldownOverlay.gameObject.SetActive(false);
-                rollSubText.text = "Đang lăn";
-            }
-            else if (cd > 0.05f)
-            {
-                rollSlotBg.color = new Color(0.11f, 0.14f, 0.19f, 0.95f);
-                rollCooldownOverlay.gameObject.SetActive(true);
-                rollCooldownOverlay.color = new Color(0f, 0f, 0f, 0.55f);
-                rollCooldownOverlay.rectTransform.anchorMax = new Vector2(1f, Mathf.Clamp01(cd / total));
-                rollSubText.text = $"{cd:0.1}s";
-            }
-            else if (playerEnergy != null && !playerEnergy.CanAfford(playerController.RollEnergyCost))
-            {
-                rollSlotBg.color = new Color(0.10f, 0.12f, 0.16f, 0.85f);
-                rollCooldownOverlay.gameObject.SetActive(false);
-                rollSubText.text = $"{playerController.RollEnergyCost} EN";
-            }
-            else
-            {
-                rollSlotBg.color = new Color(0.14f, 0.25f, 0.28f, 0.95f);
-                rollCooldownOverlay.gameObject.SetActive(false);
-                rollSubText.text = "Lăn Né";
-            }
-        }
-
-        if (chargedSkill != null && waveSlotBg != null && waveOverlayFill != null && waveSubText != null)
+        else if (chargedSkill != null && skillDiamondBgs[0] != null)
         {
             float chargeNorm = chargedSkill.ChargeNormalized;
             float cd = chargedSkill.CooldownRemaining;
@@ -803,37 +930,66 @@ public class PuzzleHudDisplay : MonoBehaviour
 
             if (chargedSkill.IsCharging)
             {
-                waveSlotBg.color = chargeNorm >= 0.99f
-                    ? new Color(0.18f, 0.52f, 0.62f, 1f)
-                    : new Color(0.16f, 0.30f, 0.46f, 1f);
-                waveOverlayFill.gameObject.SetActive(true);
-                waveOverlayFill.color = chargeNorm >= 0.99f
-                    ? new Color(0.45f, 0.95f, 1f, 0.55f)
-                    : new Color(0.35f, 0.78f, 1f, 0.42f);
-                waveOverlayFill.rectTransform.anchorMax = new Vector2(1f, chargeNorm);
-                waveSubText.text = chargeNorm >= 0.99f ? "TỐI ĐA!" : $"{Mathf.RoundToInt(chargeNorm * 100f)}%";
+                skillDiamondBgs[0].color = chargeNorm >= 0.99f
+                    ? new Color(0.14f, 0.44f, 0.56f, 1f)
+                    : new Color(0.10f, 0.26f, 0.42f, 1f);
+                skillDiamondIcons[0].color = Color.white;
+                skillDiamondOverlays[0].gameObject.SetActive(true);
+                skillDiamondOverlays[0].fillAmount = chargeNorm;
+                skillDiamondOverlays[0].color = chargeNorm >= 0.99f
+                    ? new Color(0.45f, 0.98f, 1f, 0.55f)
+                    : new Color(0.35f, 0.82f, 1f, 0.42f);
+                skillDiamondTexts[0].text = chargeNorm >= 0.99f ? "MAX" : $"{Mathf.RoundToInt(chargeNorm * 100f)}%";
             }
             else if (cd > 0.05f)
             {
-                waveSlotBg.color = new Color(0.11f, 0.14f, 0.20f, 0.95f);
-                waveOverlayFill.gameObject.SetActive(true);
-                waveOverlayFill.color = new Color(0f, 0f, 0f, 0.55f);
-                waveOverlayFill.rectTransform.anchorMax = new Vector2(1f, Mathf.Clamp01(cd / total));
-                waveSubText.text = $"{cd:0.1}s";
+                skillDiamondBgs[0].color = new Color(0.06f, 0.10f, 0.16f, 0.95f);
+                skillDiamondIcons[0].color = new Color(0.45f, 0.62f, 0.72f, 0.75f);
+                skillDiamondOverlays[0].gameObject.SetActive(true);
+                skillDiamondOverlays[0].fillAmount = Mathf.Clamp01(cd / total);
+                skillDiamondOverlays[0].color = new Color(0f, 0f, 0f, 0.55f);
+                skillDiamondTexts[0].text = $"{cd:0.1}s";
             }
             else if (playerEnergy != null && !playerEnergy.CanAfford(chargedSkill.MinRangedEnergyCost))
             {
-                waveSlotBg.color = new Color(0.10f, 0.12f, 0.16f, 0.85f);
-                waveOverlayFill.gameObject.SetActive(false);
-                waveSubText.text = $"{chargedSkill.MinRangedEnergyCost} EN";
+                skillDiamondBgs[0].color = new Color(0.06f, 0.09f, 0.14f, 0.88f);
+                skillDiamondIcons[0].color = new Color(0.38f, 0.48f, 0.58f, 0.70f);
+                skillDiamondOverlays[0].gameObject.SetActive(false);
+                skillDiamondTexts[0].text = $"{chargedSkill.MinRangedEnergyCost}";
             }
             else
             {
-                waveSlotBg.color = new Color(0.14f, 0.22f, 0.34f, 0.95f);
-                waveOverlayFill.gameObject.SetActive(false);
-                waveSubText.text = "Kiếm Khí";
+                skillDiamondBgs[0].color = new Color(0.08f, 0.24f, 0.38f, 0.96f);
+                skillDiamondIcons[0].color = new Color(0.52f, 0.96f, 1f, 1f);
+                skillDiamondOverlays[0].gameObject.SetActive(false);
+                skillDiamondTexts[0].text = "Q";
             }
         }
+
+        // Slots 1..3 & Ultimate (empty placeholders until future skills are bound)
+        for (int i = 1; i < 4; i++)
+        {
+            if (customSkillStateProviders[i] != null)
+                ApplySlotState(skillDiamondBgs[i], skillDiamondIcons[i], skillDiamondOverlays[i], skillDiamondTexts[i], customSkillStateProviders[i].Invoke());
+        }
+
+        if (customUltimateStateProvider != null)
+            ApplySlotState(ultimateBg, ultimateIcon, ultimateOverlay, ultimateText, customUltimateStateProvider.Invoke());
+    }
+
+    private static void ApplySlotState(Image bg, Image icon, Image overlay, Text label, SkillSlotVisualState state)
+    {
+        if (bg != null)
+            bg.color = state.FrameTint;
+        if (icon != null)
+            icon.color = state.HasSkill ? state.IconTint : Color.clear;
+        if (overlay != null)
+        {
+            overlay.gameObject.SetActive(state.FillAmount > 0.01f);
+            overlay.fillAmount = Mathf.Clamp01(state.FillAmount);
+        }
+        if (label != null)
+            label.text = state.StatusText ?? string.Empty;
     }
 
     private void RefreshZoneBanner()
@@ -860,6 +1016,8 @@ public class PuzzleHudDisplay : MonoBehaviour
     private void TogglePauseMenu()
     {
         isPauseOpen = !isPauseOpen;
+        if (isPauseOpen && statsPanel != null && statsPanel.IsOpen)
+            statsPanel.SetOpen(false);
         if (pauseCanvas != null)
             pauseCanvas.gameObject.SetActive(isPauseOpen);
 
@@ -968,35 +1126,135 @@ public class PuzzleHudDisplay : MonoBehaviour
         return heartIconSprite;
     }
 
-    private static Sprite GetEnergyIcon()
+    private static Sprite GetEnergySegmentSprite()
     {
-        if (energyIconSprite != null)
-            return energyIconSprite;
+        if (energySegmentSprite != null)
+            return energySegmentSprite;
+
+        const int w = 24;
+        const int h = 32;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;
+
+        // Slanted Neon-Abyss parallelogram block (matching the 5 vertical energy segments)
+        for (int y = 0; y < h; y++)
+        {
+            float t = y / (float)(h - 1);
+            for (int x = 0; x < w; x++)
+            {
+                float nx = x / (float)(w - 1);
+                float slantMin = nx * 0.22f;
+                float slantMax = 0.78f + nx * 0.22f;
+                bool inside = t >= slantMin && t <= slantMax && x >= 1 && x <= w - 2;
+                if (!inside)
+                {
+                    tex.SetPixel(x, y, Color.clear);
+                }
+                else
+                {
+                    bool edge = x == 1 || x == w - 2 || Mathf.Abs(t - slantMin) < 0.045f || Mathf.Abs(t - slantMax) < 0.045f;
+                    tex.SetPixel(x, y, edge ? new Color(0.08f, 0.10f, 0.16f, 1f) : Color.white);
+                }
+            }
+        }
+
+        tex.Apply();
+        energySegmentSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 24f);
+        return energySegmentSprite;
+    }
+
+    private static Sprite GetDiamondFillSprite()
+    {
+        if (diamondFillSprite != null)
+            return diamondFillSprite;
+
+        diamondFillSprite = BuildDiamondSprite(48, isOutlineOnly: false, isUltimateFrame: false);
+        return diamondFillSprite;
+    }
+
+    private static Sprite GetDiamondOutlineSprite()
+    {
+        if (diamondOutlineSprite != null)
+            return diamondOutlineSprite;
+
+        diamondOutlineSprite = BuildDiamondSprite(48, isOutlineOnly: true, isUltimateFrame: false);
+        return diamondOutlineSprite;
+    }
+
+    private static Sprite GetUltimateFrameSprite()
+    {
+        if (ultimateFrameSprite != null)
+            return ultimateFrameSprite;
+
+        ultimateFrameSprite = BuildDiamondSprite(64, isOutlineOnly: true, isUltimateFrame: true);
+        return ultimateFrameSprite;
+    }
+
+    private static Sprite BuildDiamondSprite(int size, bool isOutlineOnly, bool isUltimateFrame)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;
+        float half = (size - 1) * 0.5f;
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float d = (Mathf.Abs(x - half) + Mathf.Abs(y - half)) / half;
+                if (!isOutlineOnly)
+                {
+                    tex.SetPixel(x, y, d <= 0.88f ? Color.white : Color.clear);
+                }
+                else if (!isUltimateFrame)
+                {
+                    bool ring = d >= 0.80f && d <= 0.94f;
+                    tex.SetPixel(x, y, ring ? Color.white : Color.clear);
+                }
+                else
+                {
+                    bool outer = d >= 0.83f && d <= 0.95f;
+                    bool inner = d >= 0.58f && d <= 0.67f;
+                    bool wingGap = Mathf.Abs(x - half) < size * 0.08f || Mathf.Abs(y - half) < size * 0.08f;
+                    tex.SetPixel(x, y, (outer || (inner && !wingGap)) ? Color.white : Color.clear);
+                }
+            }
+        }
+
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+    }
+
+    private static Sprite GetSwordWaveIconSprite()
+    {
+        if (swordWaveIconSprite != null)
+            return swordWaveIconSprite;
 
         string[] rows =
         {
-            "......00000.....",
-            ".....011110.....",
-            "....012110......",
-            "...012110.......",
-            "..011111110.....",
-            "..000011110.....",
-            ".....01110......",
-            "....01210.......",
-            "...01110........",
-            "..0110..........",
-            "..00............",
-            "................"
+            "...........0000.",
+            ".........001110.",
+            "........0112210.",
+            ".......0112210..",
+            "......0112110...",
+            "....00112110....",
+            "...01112110.....",
+            "..01122110......",
+            "..0111110.......",
+            "...00110........",
+            "..01000.........",
+            ".01210..........",
+            "01100...........",
+            "000............."
         };
 
-        energyIconSprite = CreatePixelIcon(16, 12, rows, c => c switch
+        swordWaveIconSprite = CreatePixelIcon(16, 14, rows, c => c switch
         {
-            '0' => new Color(0.22f, 0.14f, 0.02f, 1f),
-            '1' => new Color(1f, 0.84f, 0.22f, 1f),
-            '2' => new Color(1f, 0.98f, 0.78f, 1f),
+            '0' => new Color(0.04f, 0.14f, 0.22f, 1f),
+            '1' => new Color(0.32f, 0.90f, 1f, 1f),
+            '2' => new Color(0.90f, 0.99f, 1f, 1f),
             _ => Color.clear
         });
-        return energyIconSprite;
+        return swordWaveIconSprite;
     }
 
     private static Sprite GetFlaskIcon()

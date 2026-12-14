@@ -31,6 +31,8 @@ public class SegmentGenerator : MonoBehaviour
     private static SegmentGenerator preservedInstance;
     private bool isDuplicate;
     private GameObject playerPrefabSource;
+    private float lowestGlobalFloorY = -12f;
+    private float nextVoidFailsafeTime;
 
     private void Awake()
     {
@@ -149,6 +151,22 @@ public class SegmentGenerator : MonoBehaviour
         if (allowRegenerateWithR && Input.GetKeyDown(KeyCode.R))
         {
             GenerateMap();
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (isDuplicate || !gameObject.activeInHierarchy || player == null)
+            return;
+
+        if (Time.time < nextVoidFailsafeTime)
+            return;
+
+        // Global failsafe: if Player ever falls below the deepest segment floor without hitting a pit trigger, rescue them cleanly.
+        if (player.position.y < lowestGlobalFloorY - 5.5f)
+        {
+            nextVoidFailsafeTime = Time.time + 0.75f;
+            RescuePlayerFromVoidFall();
         }
     }
 
@@ -301,6 +319,7 @@ public class SegmentGenerator : MonoBehaviour
         if (highestTopY == float.MinValue)
             highestTopY = 8f;
 
+        lowestGlobalFloorY = lowestFloorY;
         cameraFollow.SetBoundsY(lowestFloorY - 2.3f, Mathf.Max(highestTopY + 14f, 18f));
     }
 
@@ -363,9 +382,118 @@ public class SegmentGenerator : MonoBehaviour
 
         // Cập nhật lại neo tuần tra cho toàn bộ Enemy sau khi segment đã được dời tới vị trí mới
         RefreshSegmentEnemyAnchors(segment);
+        EnsureSegmentPitProtection(segment);
 
         // Cập nhật ExitPoint mới
         currentExitPoint = segment.exitPoint;
+    }
+
+    private static void EnsureSegmentPitProtection(MapSegment segment)
+    {
+        if (segment == null)
+            return;
+
+        string segName = segment.name;
+        if (segName.StartsWith("Segment_01", System.StringComparison.OrdinalIgnoreCase) ||
+            segName.StartsWith("Segment_06", System.StringComparison.OrdinalIgnoreCase) ||
+            segName.StartsWith("Segment_07", System.StringComparison.OrdinalIgnoreCase))
+        {
+            AttachPitZoneFromWorldBoundsIfMissing(segment);
+        }
+    }
+
+    private static void AttachPitZoneFromWorldBoundsIfMissing(MapSegment segment)
+    {
+        if (segment.GetComponentInChildren<PitHazardRespawn>(true) != null)
+            return;
+
+        float minX = float.MaxValue;
+        float maxX = float.MinValue;
+        float minY = float.MaxValue;
+
+        Collider2D[] cols = segment.GetComponentsInChildren<Collider2D>(false);
+        for (int i = 0; i < cols.Length; i++)
+        {
+            if (cols[i] == null || cols[i].isTrigger)
+                continue;
+
+            Bounds b = cols[i].bounds;
+            minX = Mathf.Min(minX, b.min.x);
+            maxX = Mathf.Max(maxX, b.max.x);
+            minY = Mathf.Min(minY, b.min.y);
+        }
+
+        if (minX == float.MaxValue)
+            return;
+
+        float centerX = (minX + maxX) * 0.5f;
+        float width = Mathf.Max(8f, (maxX - minX) + 2.0f);
+
+        GameObject pitObj = new GameObject("PitHazardZone");
+        pitObj.layer = 0;
+        pitObj.transform.SetParent(segment.transform, false);
+        pitObj.transform.position = new Vector3(centerX, minY - 2.60f, 0f);
+
+        BoxCollider2D col = pitObj.AddComponent<BoxCollider2D>();
+        col.isTrigger = true;
+        col.size = new Vector2(width, 3.2f);
+
+        Transform[] anchors = segment.entryPoint != null
+            ? new[] { segment.entryPoint }
+            : System.Array.Empty<Transform>();
+
+        PitHazardRespawn pit = pitObj.AddComponent<PitHazardRespawn>();
+        pit.Configure(0.20f, anchors);
+    }
+
+    private void RescuePlayerFromVoidFall()
+    {
+        PlayerHealth hp = player.GetComponentInParent<PlayerHealth>();
+        if (hp == null || hp.IsDead)
+            return;
+
+        int dmg = Mathf.Max(1, Mathf.RoundToInt(hp.MaxHealth * 0.20f));
+        hp.TakeDamage(dmg, bypassInvulnerability: true);
+        if (hp.IsDead)
+            return;
+
+        hp.GrantInvulnerability(0.85f);
+        PlayerKnightController ctrl = hp.GetComponent<PlayerKnightController>();
+        Vector2 safePos = ResolveVoidRescuePosition(player.position, ctrl);
+
+        if (ctrl != null)
+        {
+            ctrl.TeleportToSafePosition(safePos);
+        }
+        else
+        {
+            player.position = safePos;
+            if (playerRb != null)
+                playerRb.linearVelocity = Vector2.zero;
+        }
+    }
+
+    private Vector2 ResolveVoidRescuePosition(Vector3 fallPos, PlayerKnightController ctrl)
+    {
+        if (ctrl != null && ctrl.HasSafeGroundedPosition && ctrl.LastSafeGroundedPosition.y > lowestGlobalFloorY - 2f)
+            return ctrl.LastSafeGroundedPosition + new Vector2(0f, 0.75f);
+
+        float bestDist = float.MaxValue;
+        Vector2 bestEntry = ResolveFallbackSpawnPosition();
+        for (int i = 0; i < spawnedSegments.Count; i++)
+        {
+            MapSegment seg = spawnedSegments[i];
+            if (seg == null || seg.entryPoint == null)
+                continue;
+
+            float d = Mathf.Abs(seg.entryPoint.position.x - fallPos.x);
+            if (d < bestDist)
+            {
+                bestDist = d;
+                bestEntry = (Vector2)seg.entryPoint.position + new Vector2(0.8f, 0.9f);
+            }
+        }
+        return bestEntry;
     }
 
     private static void RefreshSegmentEnemyAnchors(MapSegment segment)

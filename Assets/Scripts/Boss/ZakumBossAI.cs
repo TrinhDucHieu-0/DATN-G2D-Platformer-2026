@@ -26,9 +26,10 @@ public class ZakumBossAI : MonoBehaviour, IBossController
     [SerializeField] private GameObject[] temporaryPlatforms = new GameObject[6];
     [SerializeField] private float[] platformTierHeights = new float[] { 0.52f, 2.17f, 3.90f };
 
-    [Header("HP Balance (80% Arms / 20% Body)")]
-    [SerializeField] private int armMaxHealth = 200;
-    [SerializeField] private int bodyMaxHealth = 400;
+    [Header("HP Balance (80% Arms / 20% Body — 4-5 Min Fight)")]
+    [SerializeField] private int armMaxHealth = 1300;
+    [SerializeField] private int bodyMaxHealth = 2600;
+    [SerializeField, Range(0.25f, 1f)] private float phase3DamageMultiplier = 0.60f;
 
     [Header("Sprite Sequences (Populated by ZakumSetupEditor)")]
     [SerializeField] private Sprite portraitSprite;
@@ -49,9 +50,11 @@ public class ZakumBossAI : MonoBehaviour, IBossController
     [SerializeField] private int phase3RockCount = 6;
     [SerializeField] private float phase1RockCooldown = 4.8f;
     [SerializeField] private float phase2RockCooldown = 3.9f;
-    [SerializeField] private float phase3RockCooldown = 3.2f;
+    [SerializeField] private float phase3RockCooldown = 2.8f;
     [SerializeField] private float rockAnimFps = 10.08f;
     [SerializeField] private int fallingRockDamage = 15;
+    [SerializeField, Range(0f, 0.5f)] private float fallingRockSlowFraction = 0.10f;
+    [SerializeField] private float fallingRockSlowDuration = 3.0f;
     [SerializeField] private Vector2 rockHitBoxSize = new Vector2(1.35f, 1.95f);
 
     [Header("Phase 1 & 2 - Ground Fire & 4 Tier Lasers")]
@@ -69,7 +72,7 @@ public class ZakumBossAI : MonoBehaviour, IBossController
 
     [Header("Phase 3 - Body Map-Wide Explosion & Shield Dome")]
     [SerializeField] private float phase3NukeInitialDelay = 3.6f;
-    [SerializeField] private float phase3NukeCooldown = 10.8f;
+    [SerializeField] private float phase3NukeCooldown = 9.5f;
     [SerializeField] private float phase3NukeChargeTime = 3.6f;
     [SerializeField] private float shieldDomeRadius = 1.85f;
     [SerializeField] private float shieldDomeHeight = 3.1f;
@@ -427,12 +430,15 @@ public class ZakumBossAI : MonoBehaviour, IBossController
         }
 
         PlaySfx(explosionTone);
-        ShowAlertBanner("☠ ZAKUM PHASE 3 - LÕI THÂN MỞ KHÓA!\n20% HP cuối cùng! Cẩn thận Bom Hủy Diệt — chạy vào Vòm Khiên để né!", 4.2f);
+        ShowAlertBanner("☠ ZAKUM PHASE 3 - LÕI THÂN MỞ KHÓA!\nGiáp Đá Cổ Đại (-40% Sát Thương)! Chạy vào Vòm Khiên khi tụ Bom Hủy Diệt!", 4.4f);
 
         yield return new WaitForSeconds(1.6f);
 
         if (bodyHealth != null && !isDead)
+        {
+            bodyHealth.SetDamageMultiplier(phase3DamageMultiplier);
             bodyHealth.SetInvulnerable(false);
+        }
 
         RefreshBossHud();
         isTransitioningPhase = false;
@@ -526,7 +532,7 @@ public class ZakumBossAI : MonoBehaviour, IBossController
             else if (currentPhase <= 2)
                 bossHud.StatusBadgeText.text = $"PHASE {currentPhase} • {armsAliveCount}/8 TAY";
             else
-                bossHud.StatusBadgeText.text = "PHASE 3 • THÂN ZAKUM (20% CUỐI)";
+                bossHud.StatusBadgeText.text = "PHASE 3 • GIÁP ĐÁ (-40% DMG)";
         }
     }
 
@@ -704,7 +710,14 @@ public class ZakumBossAI : MonoBehaviour, IBossController
             if (!hitPlayer && f >= impactStart && f <= impactEnd)
             {
                 if (DealDamageInBox(new Vector2(x, arenaFloorY + rockHitBoxSize.y * 0.5f), rockHitBoxSize, fallingRockDamage, true))
+                {
                     hitPlayer = true;
+                    if (playerController != null && fallingRockSlowFraction > 0f)
+                    {
+                        playerController.ApplyTemporaryMoveSlow(fallingRockSlowFraction, fallingRockSlowDuration);
+                        ShowAlertBanner($"🪨 Trúng Đá Rơi! Tốc độ di chuyển giảm 10% trong {fallingRockSlowDuration:0.#}s", 1.8f);
+                    }
+                }
             }
 
             yield return new WaitForSeconds(frameDuration);
@@ -1181,6 +1194,9 @@ public class ZakumBossAI : MonoBehaviour, IBossController
             PlayerHealth hp = hits[i].GetComponentInParent<PlayerHealth>();
             if (hp != null && !hp.IsDead)
             {
+                if (allowRollIframe && hp.IsInvulnerable)
+                    continue;
+
                 hp.TakeDamage(damage, bypassInvulnerability: !allowRollIframe, playHitStun: true);
                 return true;
             }

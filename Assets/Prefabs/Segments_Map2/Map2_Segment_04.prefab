@@ -1466,7 +1466,7 @@ Transform:
   m_GameObject: {fileID: 2724587755026853330}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 20.5, y: -4.2, z: 0}
+  m_LocalPosition: {x: 20.5, y: -5.15, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1516,7 +1516,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 5.2, y: 2.2}
+  m_Size: {x: 5.2, y: 2.8}
   m_EdgeRadius: 0
 --- !u!114 &3310877022954537666
 MonoBehaviour:
@@ -3328,7 +3328,7 @@ Transform:
   m_GameObject: {fileID: 5584539857143335091}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10.5, y: -4.2, z: 0}
+  m_LocalPosition: {x: 10.5, y: -5.15, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3378,7 +3378,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 5.2, y: 2.2}
+  m_Size: {x: 5.2, y: 2.8}
   m_EdgeRadius: 0
 --- !u!114 &7786806486638752681
 MonoBehaviour:

@@ -32,6 +32,12 @@ public class PitHazardRespawn : MonoBehaviour
         safeRespawnPoints = points;
     }
 
+    public void Configure(float damagePercent, Transform[] points)
+    {
+        maxHealthDamagePercent = Mathf.Clamp(damagePercent, 0.05f, 0.9f);
+        safeRespawnPoints = points;
+    }
+
     private void TryHandlePitFall(Collider2D other)
     {
         if (other == null || Time.time < nextAllowedTriggerTime)
@@ -40,7 +46,7 @@ public class PitHazardRespawn : MonoBehaviour
         if (!other.CompareTag("Player") && other.GetComponentInParent<PlayerHealth>() == null)
             return;
 
-        PlayerHealth playerHealth = other.GetComponent<PlayerHealth>() ?? other.GetComponentInParent<PlayerHealth>();
+        PlayerHealth playerHealth = other.GetComponentInParent<PlayerHealth>();
         if (playerHealth == null || playerHealth.IsDead)
             return;
 
@@ -96,13 +102,16 @@ public class PitHazardRespawn : MonoBehaviour
             }
         }
 
+        // Prefer the nearest explicit safe anchor when within reasonable distance so Player lands safely away from edges
+        if (hasCheckpoint && bestDist <= 9.0f)
+            return bestCheckpoint;
+
         if (controller != null && controller.HasSafeGroundedPosition)
         {
             Vector2 safeGround = controller.LastSafeGroundedPosition;
-            // Only trust recorded grounded spot if it sits clearly above the pit trigger and inside this segment span
-            bool abovePit = safeGround.y > transform.position.y + 1.5f;
+            bool abovePit = safeGround.y > transform.position.y + 1.2f;
             float horizDist = Mathf.Abs(safeGround.x - fallPos.x);
-            if (abovePit && (!hasCheckpoint || horizDist <= bestDist + 1.5f))
+            if (abovePit && (!hasCheckpoint || horizDist <= bestDist))
                 return safeGround + new Vector2(0f, respawnHeightOffset * 0.65f);
         }
 

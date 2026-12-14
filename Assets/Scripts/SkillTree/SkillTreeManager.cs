@@ -66,6 +66,8 @@ public class SkillTreeManager : MonoBehaviour
 
     public static IReadOnlyList<SkillNodeDef> NodeDefinitions => allNodes;
     public IReadOnlyList<SkillNodeDef> AllNodes => allNodes;
+    public int UnlockedCount => unlockedIds.Count;
+    public int TotalNodeCount => allNodes.Count;
     public int PersistentGold => persistentGold;
     public bool StarterGiftClaimed => starterGiftClaimed;
     public bool IsTreeUiOpen => isTreeUiOpen;

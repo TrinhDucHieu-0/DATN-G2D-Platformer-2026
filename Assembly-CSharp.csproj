@@ -58,6 +58,7 @@
     <Compile Include="Assets\Scripts\Boss\GolemArenaManager.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyHealth.cs" />
     <Compile Include="Assets\Scripts\SkillTree\SkillTreeManager.cs" />
+    <Compile Include="Assets\Scripts\Player\CharacterStatsPanel.cs" />
     <Compile Include="Assets\Scripts\Boss\GolemArmProjectile.cs" />
     <Compile Include="Assets\Scripts\Puzzle\FishingPuzzleController.cs" />
     <Compile Include="Assets\Scripts\Map script\PitHazardRespawn.cs" />

@@ -18,7 +18,7 @@ public static class ZakumSetupEditor
     private const string ZakumArtRoot = "Assets/Tile/Boss/Boss/Zakum";
     private const string AnimOutputRoot = "Assets/Animation/BossZakum";
     private const string ArenaScenePath = "Assets/Scenes/Map2BossArena.unity";
-    private const int SetupVersion = 4;
+    private const int SetupVersion = 5;
 
     private static string GetVersionPrefKey() => $"ZakumSetupEditor_Ver_{Application.dataPath.GetHashCode()}";
 
@@ -432,7 +432,7 @@ public static class ZakumSetupEditor
             bodyCol.offset = Vector2.zero;
 
             EnemyHealth bodyHealth = EnsureComponent<EnemyHealth>(zakumObj);
-            SetEnemyHealthFields(bodyHealth, maxHp: 400, hitDur: 0.1f, dieDur: 2.2f);
+            SetEnemyHealthFields(bodyHealth, maxHp: 2600, hitDur: 0.1f, dieDur: 2.2f);
 
             ZakumBossAI bossAi = EnsureComponent<ZakumBossAI>(zakumObj);
 
@@ -460,7 +460,7 @@ public static class ZakumSetupEditor
                 armCol.offset = Vector2.zero;
 
                 EnemyHealth armHp = EnsureComponent<EnemyHealth>(armObj);
-                SetEnemyHealthFields(armHp, maxHp: 200, hitDur: 0.1f, dieDur: 1.45f);
+                SetEnemyHealthFields(armHp, maxHp: 1300, hitDur: 0.1f, dieDur: 1.45f);
 
                 ZakumArmController armCtrl = EnsureComponent<ZakumArmController>(armObj);
                 bool isLeft = (i % 2) == 1; // Arm1,3,5,7 = left; Arm2,4,6,8 = right
@@ -515,8 +515,15 @@ public static class ZakumSetupEditor
             SetObjectArray(aiSo, "armDownFrames", armDownSprites);
             SetObjectArray(aiSo, "fallingRockFrames", rockSprites);
             aiSo.FindProperty("playerLayer").intValue = LayerMask.GetMask("Player");
+            aiSo.FindProperty("armMaxHealth").intValue = 1300;
+            aiSo.FindProperty("bodyMaxHealth").intValue = 2600;
+            aiSo.FindProperty("phase3DamageMultiplier").floatValue = 0.60f;
             aiSo.FindProperty("armDownFps").floatValue = 9.77f;
             aiSo.FindProperty("rockAnimFps").floatValue = 10.08f;
+            aiSo.FindProperty("phase3RockCooldown").floatValue = 2.8f;
+            aiSo.FindProperty("fallingRockSlowFraction").floatValue = 0.10f;
+            aiSo.FindProperty("fallingRockSlowDuration").floatValue = 3.0f;
+            aiSo.FindProperty("phase3NukeCooldown").floatValue = 9.5f;
             aiSo.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(zakumObj);
 

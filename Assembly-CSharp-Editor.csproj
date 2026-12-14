@@ -61,6 +61,8 @@
     <Compile Include="Assets\Editor\PuzzleBuilderEditor.cs" />
     <Compile Include="Assets\Editor\MonsterAndArenaSetupEditor.cs" />
     <Compile Include="Assets\Editor\Map2BossArenaBuilderEditor.cs" />
+    <Compile Include="Assets\Editor\PlayerPortraitSetupEditor.cs" />
+    <Compile Include="Assets\Editor\SegmentPitFixEditor.cs" />
     <Compile Include="Assets\Editor\Map2BuilderEditor.cs" />
     <Compile Include="Assets\Editor\MagnusBossAndArenaSetupEditor.cs" />
   </ItemGroup>

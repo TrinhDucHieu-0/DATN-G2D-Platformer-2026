@@ -85,6 +85,12 @@ public class PlayerChargedRangedSkill : MonoBehaviour
     public float CooldownRemaining => Mathf.Max(0f, nextChargeAllowedTime - Time.time);
     public int MinRangedEnergyCost => minRangedEnergyCost;
     public int MaxRangedEnergyCost => maxRangedEnergyCost;
+    public int WeakDamage => weakDamage;
+    public int MidDamage => midDamage;
+    public int UltimateDamage => ultimateDamage;
+    public float MaxChargeTime => maxChargeTime;
+    public float MinRange => minRange;
+    public float MaxRange => maxRange;
 
     public void ApplySkillTreeBonuses(int bonusDamage, float chargeTimeMultiplier, float bonusRange)
     {

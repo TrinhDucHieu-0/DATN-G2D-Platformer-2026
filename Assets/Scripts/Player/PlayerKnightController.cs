@@ -46,6 +46,9 @@ public class PlayerKnightController : MonoBehaviour
     [Header("Animator")]
     [SerializeField] private Animator animator;
 
+    [Header("UI Portrait")]
+    [SerializeField] private Sprite[] idlePortraitFrames;
+
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
     private CapsuleCollider2D bodyCollider;
@@ -109,8 +112,11 @@ public class PlayerKnightController : MonoBehaviour
     private int baseRollEnergyCost;
     private float skillComboBonusMultiplier;
     private float skillLowHpDamageBonus;
+    private float externalSlowMultiplier = 1f;
+    private float externalSlowUntilTime;
 
     public int FacingDirection => facingDirection;
+    public float MoveSlowMultiplier => Time.time < externalSlowUntilTime ? externalSlowMultiplier : 1f;
     public bool IsGrounded => isGrounded;
     public bool IsCrouching => isCrouching;
     public bool IsAttacking => isAttacking;
@@ -119,11 +125,18 @@ public class PlayerKnightController : MonoBehaviour
     public bool IsControlLocked => isControlLocked;
     public bool IsBusy => isAttacking || isRolling || isHit;
     public int BaseAttackDamage => attackDamage;
+    public float MoveSpeed => moveSpeed;
+    public float EffectiveMoveSpeed => moveSpeed * MoveSlowMultiplier;
+    public float JumpForce => jumpForce;
+    public float ComboDamageMultiplier => comboDamageMultiplier + skillComboBonusMultiplier;
+    public float LowHpDamageBonus => skillLowHpDamageBonus;
     public float RollCooldownTotal => rollCooldown;
+    public float RollInvulnerableDuration => rollInvulnerableDuration;
     public float RollCooldownRemaining => Mathf.Max(0f, nextRollAllowedTime - Time.time);
     public int RollEnergyCost => rollEnergyCost;
     public Transform AttackPoint => attackPoint;
     public Animator PlayerAnimator => animator;
+    public Sprite[] IdlePortraitFrames => idlePortraitFrames;
     public Vector2 LastSafeGroundedPosition => lastSafeGroundedPosition;
     public bool HasSafeGroundedPosition => hasSafeGroundedPosition;
 
@@ -229,6 +242,15 @@ public class PlayerKnightController : MonoBehaviour
     {
         if (bonus > 0)
             attackDamage += bonus;
+    }
+
+    public void ApplyTemporaryMoveSlow(float slowFraction, float duration)
+    {
+        float targetMultiplier = Mathf.Clamp(1f - Mathf.Clamp01(slowFraction), 0.25f, 1f);
+        if (Time.time >= externalSlowUntilTime || targetMultiplier < externalSlowMultiplier)
+            externalSlowMultiplier = targetMultiplier;
+
+        externalSlowUntilTime = Mathf.Max(externalSlowUntilTime, Time.time + Mathf.Max(0.1f, duration));
     }
 
     private void Awake()
@@ -541,7 +563,7 @@ public class PlayerKnightController : MonoBehaviour
             return;
         }
 
-        float activeMoveSpeed = isCrouching ? crouchMoveSpeed : moveSpeed;
+        float activeMoveSpeed = (isCrouching ? crouchMoveSpeed : moveSpeed) * MoveSlowMultiplier;
         rb.linearVelocity = new Vector2(
             moveInput * activeMoveSpeed,
             rb.linearVelocity.y

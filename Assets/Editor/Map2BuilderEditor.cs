@@ -170,8 +170,8 @@ public static class Map2BuilderEditor
         CreateOneWayPlatform(root.transform, "ChasmIsland_1", 11.4f, 0.45f, tileCount: 3);
         CreateOneWayPlatform(root.transform, "ChasmIsland_2", 15.4f, 1.65f, tileCount: 3);
 
-        // Pit Hazard Respawn (-20% MaxHP -> safe ledge)
-        CreatePitHazard(root.transform, "ChasmPitHazard", 13.5f, -4.2f, 9.5f, 2.2f, new Vector2(7.5f, 0.2f), new Vector2(19.5f, 0.2f));
+        // Pit Hazard Respawn (-20% MaxHP -> safe ledge, positioned low near bottom of chasm walls)
+        CreatePitHazard(root.transform, "ChasmPitHazard", 13.5f, -5.15f, 9.5f, 2.8f, new Vector2(7.5f, 0.2f), new Vector2(19.5f, 0.2f));
 
         // Props + Enemies + Coins
         PlaceProp(root.transform, "TitanSword", SwordPath, new Vector3(5.2f, 0.15f, 0f), 2);
@@ -258,8 +258,8 @@ public static class Map2BuilderEditor
         CreateBridgePlatform(root.transform, "EastBridge", 20.5f, 0.55f, tileCount: 5);
         CreateOneWayPlatform(root.transform, "HighOverlook", 15.5f, 2.15f, tileCount: 4);
 
-        CreatePitHazard(root.transform, "WestPit", 10.5f, -4.2f, 5.2f, 2.2f, new Vector2(6.5f, 0.2f), new Vector2(14.5f, 0.2f));
-        CreatePitHazard(root.transform, "EastPit", 20.5f, -4.2f, 5.2f, 2.2f, new Vector2(16.5f, 0.2f), new Vector2(24.5f, 0.2f));
+        CreatePitHazard(root.transform, "WestPit", 10.5f, -5.15f, 5.2f, 2.8f, new Vector2(6.5f, 0.2f), new Vector2(14.5f, 0.2f));
+        CreatePitHazard(root.transform, "EastPit", 20.5f, -5.15f, 5.2f, 2.8f, new Vector2(16.5f, 0.2f), new Vector2(24.5f, 0.2f));
 
         PlaceProp(root.transform, "BattleBone", BonePath, new Vector3(4.5f, -0.60f, 0f), 3);
         PlaceProp(root.transform, "BattleSpear", SpearPath, new Vector3(26.5f, -0.35f, 0f), 3);

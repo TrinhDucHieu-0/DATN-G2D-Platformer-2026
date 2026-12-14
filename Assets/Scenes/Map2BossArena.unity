@@ -844,7 +844,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 200
+  maxHealth: 1300
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
@@ -2660,7 +2660,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 200
+  maxHealth: 1300
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
@@ -3044,7 +3044,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 200
+  maxHealth: 1300
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
@@ -3721,8 +3721,9 @@ MonoBehaviour:
   - 0.52
   - 2.17
   - 3.9
-  armMaxHealth: 200
-  bodyMaxHealth: 400
+  armMaxHealth: 1300
+  bodyMaxHealth: 2600
+  phase3DamageMultiplier: 0.6
   portraitSprite: {fileID: 21300000, guid: e039b020cbb59a7468c4e82b59900f98, type: 3}
   armDownFrames:
   - {fileID: 21300000, guid: f918d24ded5dc8e4c9ec6426693fa807, type: 3}
@@ -3785,9 +3786,11 @@ MonoBehaviour:
   phase3RockCount: 6
   phase1RockCooldown: 4.8
   phase2RockCooldown: 3.9
-  phase3RockCooldown: 3.2
+  phase3RockCooldown: 2.8
   rockAnimFps: 10.08
   fallingRockDamage: 15
+  fallingRockSlowFraction: 0.1
+  fallingRockSlowDuration: 3
   rockHitBoxSize: {x: 1.35, y: 1.95}
   groundFireFirstDelay: 6
   groundFirePhase1Cooldown: 14.5
@@ -3801,7 +3804,7 @@ MonoBehaviour:
   laserDamage: 18
   laserBeamHeight: 0.72
   phase3NukeInitialDelay: 3.6
-  phase3NukeCooldown: 10.8
+  phase3NukeCooldown: 9.5
   phase3NukeChargeTime: 3.6
   shieldDomeRadius: 1.85
   shieldDomeHeight: 3.1
@@ -3817,7 +3820,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 400
+  maxHealth: 2600
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
@@ -7172,7 +7175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 200
+  maxHealth: 1300
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
@@ -8628,7 +8631,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 200
+  maxHealth: 1300
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
@@ -8830,7 +8833,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 200
+  maxHealth: 1300
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
@@ -9486,7 +9489,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 200
+  maxHealth: 1300
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
@@ -10302,7 +10305,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d65876f58625ea43a38c485d785438f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 200
+  maxHealth: 1300
   animator: {fileID: 0}
   hitTrigger: Hit
   dieTrigger: Die
